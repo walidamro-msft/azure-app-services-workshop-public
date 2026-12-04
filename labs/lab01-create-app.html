@@ -38,7 +38,7 @@ flowchart LR
           <h2>Prerequisites and Names</h2>
           <ul>
             <li>A nonproduction Azure subscription with permission to create resource groups, App Service plans, and web apps. Lab 04 also needs permission to create a vault and assign roles.</li>
-            <li>Visual Studio Code, PowerShell 7, Azure CLI, and the .NET 10 SDK installed locally. Sign in with an account authorized for the chosen subscription.</li>
+            <li>Visual Studio Code, PowerShell 7, Azure CLI, and the .NET 11 SDK installed locally. Sign in with an account authorized for the chosen subscription.</li>
             <li>A region and quota that support a paid Standard or Premium Linux plan with deployment slots. Review the price and your organization's policies before creating resources.</li>
           </ul>
           <p>Choose a unique suffix of 6&ndash;10 lowercase letters or digits and use it in all four labs. The app and vault names must be globally unique.</p>
@@ -55,7 +55,7 @@ flowchart LR
           <h2>Build</h2>
           <h3>Step 1: Sign In and Select a Subscription</h3>
           <ol>
-            <li>Open PowerShell 7 and check that <code>dotnet --list-sdks</code> includes a .NET 10 SDK and that <code>az version</code> runs.</li>
+            <li>Open PowerShell 7 and check that <code>dotnet --list-sdks</code> includes a .NET 11 SDK and that <code>az version</code> runs.</li>
             <li>Sign in with <code>az login</code>.</li>
             <li>Set the subscription you are authorized to use, replacing the placeholder below.</li>
           </ol>
@@ -67,7 +67,7 @@ az account show --output table</pre>
           <ol>
             <li>In the <a href="https://portal.azure.com" target="_blank" rel="noopener">Azure portal</a>, search for <strong>App Services</strong> and select <strong>Create</strong> &gt; <strong>Web App</strong>.</li>
             <li>On <strong>Basics</strong>, select the same subscription and create the dedicated resource group from the names table.</li>
-            <li>Enter the web app name, select <strong>Code</strong>, the <strong>.NET 10 (LTS)</strong> runtime, <strong>Linux</strong>, and an available region.</li>
+            <li>Enter the web app name, select <strong>Code</strong>, the <strong>.NET 11</strong> runtime, <strong>Linux</strong>, and an available region.</li>
             <li>Create the named App Service plan and choose an available paid Standard or Premium plan that supports deployment slots.</li>
             <li>Review the estimated charges and other defaults, then select <strong>Review + create</strong> and <strong>Create</strong>.</li>
             <li>After deployment succeeds, select <strong>Go to resource</strong>.</li>
@@ -95,7 +95,7 @@ az account show --output table</pre>
           <p>Deletion is asynchronous. The paid plan continues to incur charges until it is deleted.</p>
           <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/azure-resource-manager/management/manage-resource-groups-portal" target="_blank" rel="noopener">Manage resource groups</a>, <a href="https://learn.microsoft.com/azure/app-service/quickstart-dotnetcore" target="_blank" rel="noopener">App Service quickstart</a></div>
         </section>
-        <nav class="pager" aria-label="Lab pagination"><a class="prev" href="index.html"><small>Previous</small><strong>&larr; Labs Overview</strong></a><a class="next" href="lab02-deploy-configure.html"><small>Next</small><strong>Lab 02: Deploy and Configure &rarr;</strong></a></nav>
+        <nav class="pager" aria-label="Lab pagination"><a class="prev" href="index.html"><small>Previous</small><strong>&larr; Labs Overview</strong></a><a class="next" href="lab02-deploy-configure.html"><small>Next</small><strong>Lab 02: Deploy and Configure a .NET App &rarr;</strong></a></nav>
       </main>
       <aside class="toc" aria-label="Table of contents"><h3>On This Page</h3><a href="#scenario">Scenario</a><a href="#architecture">Architecture</a><a href="#prerequisites">Prerequisites</a><a href="#build">Build</a><a href="#test">Test and Verify</a><a href="#troubleshoot">Troubleshooting</a><a href="#cleanup">Cleanup</a></aside>
     </div>

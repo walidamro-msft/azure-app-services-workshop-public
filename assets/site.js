@@ -9,7 +9,7 @@ const WORKSHOP = {
   tagline: "Developer Workshop",
   brandIcon: "images/azure/10035-icon-service-App-Services.svg",
   copyright: "Created by Walid Amro (CSA at Microsoft)",
-  lastUpdated: "2026-12-03",
+  lastUpdated: "2026-12-04",
   showTrainerLink: true,
   footerLinks: [
     { label: "Home", href: "index.html" },
@@ -30,8 +30,13 @@ const TOPICS = [
   { key: "app-service-features", label: "App Service Configuration and Features", href: "topics/app-service-features.html", dot: "dot-blue" },
   { key: "deployment-releases", label: "Deployment and Releases", href: "topics/deployment-releases.html", dot: "dot-blue" },
   { key: "configuration-identity", label: "Configuration and Identity", href: "topics/configuration-identity.html", dot: "dot-green" },
-  { key: "networking-security", label: "Networking and Security", href: "topics/networking-security.html", dot: "dot-red" },
+  { key: "networking-security", label: "Networking and Security", href: "topics/networking-security.html", dot: "dot-red", children: [
+    { key: "hybrid-connections", label: "Hybrid Connections", href: "topics/hybrid-connections.html", dot: "dot-blue" },
+    { key: "cdn", label: "CDN", href: "topics/cdn.html", dot: "dot-blue" }
+  ] },
   { key: "scaling-reliability", label: "Scaling and Reliability", href: "topics/scaling-reliability.html", dot: "dot-orange", children: [
+    { key: "scaling-up-down", label: "Scale Up/Down", href: "topics/scaling-up-down.html", dot: "dot-orange" },
+    { key: "scaling-out", label: "Scale Out/In", href: "topics/scaling-out.html", dot: "dot-orange" },
     { key: "geo-replication", label: "Geo-Replication", href: "topics/geo-replication.html", dot: "dot-green" }
   ] },
   { key: "monitoring", label: "Monitoring", href: "topics/monitoring.html", dot: "dot-purple", children: [
@@ -43,7 +48,7 @@ const TOPICS = [
 const LABS = [
   { key: "labs", label: "Labs Overview", href: "labs/index.html", dot: "dot-blue" },
   { key: "lab01-create-app", label: "Lab 01: Create an App", href: "labs/lab01-create-app.html", dot: "dot-green" },
-  { key: "lab02-deploy-configure", label: "Lab 02: Deploy and Configure", href: "labs/lab02-deploy-configure.html", dot: "dot-blue" },
+  { key: "lab02-deploy-configure", label: "Lab 02: Deploy and Configure a .NET App", href: "labs/lab02-deploy-configure.html", dot: "dot-blue" },
   { key: "lab03-release-observe", label: "Lab 03: Release and Observe", href: "labs/lab03-release-observe.html", dot: "dot-orange" },
   { key: "lab04-managed-identity", label: "Lab 04: Managed Identity and Key Vault", href: "labs/lab04-managed-identity.html", dot: "dot-purple" }
 ];
@@ -247,6 +252,33 @@ function enhanceCodeBlocks() {
     });
 
     wrapper.appendChild(button);
+  });
+}
+
+// Animated SVGs start paused when the user prefers reduced motion; the button lets them opt in.
+function initSvgAnimations() {
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  document.querySelectorAll("svg.svg-anim").forEach((svg) => {
+    if (svg.parentElement.classList.contains("svg-anim-scroll")) return;
+
+    const scroller = document.createElement("div");
+    scroller.className = "svg-anim-scroll";
+    svg.parentNode.insertBefore(scroller, svg);
+    scroller.appendChild(svg);
+
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "anim-toggle";
+
+    const setPaused = (paused) => {
+      svg.classList.toggle("is-paused", paused);
+      svg.classList.toggle("is-playing", !paused);
+      button.textContent = paused ? "Play animation" : "Pause animation";
+    };
+
+    setPaused(reduceMotion);
+    button.addEventListener("click", () => setPaused(!svg.classList.contains("is-paused")));
+    scroller.insertAdjacentElement("afterend", button);
   });
 }
 
@@ -459,6 +491,7 @@ function boot() {
   wireToggle();
   enhanceTocWithPageTitle();
   enhanceCodeBlocks();
+  initSvgAnimations();
   initPrismHighlighting();
 }
 

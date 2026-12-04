@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scale Up/Down &middot; Azure App Service Workshop</title>
+  <meta name="description" content="Scale an App Service plan up or down safely by evaluating worker capacity, tier features, network requirements, and cost." />
+  <script>(function(){var t=localStorage.getItem("workshop-theme");document.documentElement.setAttribute("data-theme",(t==="light"||t==="dark")?t:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));})();</script>
+  <link rel="icon" type="image/svg+xml" href="../images/azure/10035-icon-service-App-Services.svg" />
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body data-root=".." data-active="scaling-up-down">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../index.html">Home</a><span class="sep">/</span><span>Topics</span><span class="sep">/</span><a href="scaling-reliability.html">Scaling and Reliability</a><span class="sep">/</span><span>Scale Up/Down</span></nav>
+    <header class="hero"><h1>Scale Up/Down</h1><p class="subtitle">Change the App Service plan's tier or worker size, and evaluate capacity, features, and operational impact before you do.</p><div class="badge-row"><span class="badge">Optional deep dive</span><span class="badge">L300</span><span class="badge">~10 min</span></div></header>
+    <div class="layout">
+      <main class="content">
+        <section id="what-is" class="section-card reveal">
+          <h2>What Is Scale Up/Down?</h2>
+          <div class="quote-card"><p>Vertical scaling changes an App Service plan's pricing tier or instance size to adjust its per-worker resources or available features. Scale up selects a larger or more capable option; scale down selects a smaller or less capable one.</p><cite>Based on Microsoft Learn</cite></div>
+          <p>Depending on the target SKU, the change can affect CPU, memory, storage, and features such as deployment slots or autoscale. Compare the actual SKU characteristics rather than assuming every resource increases together.</p>
+          <p>Changing a plan's tier doesn't require a code change or redeployment. The change applies to the shared plan and can affect all its apps and slots.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/manage-scale-up" target="_blank" rel="noopener">Scale up features and capacities</a>, <a href="https://learn.microsoft.com/azure/app-service/overview-hosting-plans" target="_blank" rel="noopener">App Service plans</a></div>
+        </section>
+        <section id="how-it-works" class="section-card reveal">
+          <h2>How It Works</h2>
+          <div class="diagram-wrap diagram-scroll diagram-scroll-compact" role="region" aria-label="Scale up and down architecture diagram; scroll horizontally if needed" tabindex="0"><pre class="mermaid">
+flowchart LR
+    APPS[Apps and slots] --> PLAN[App Service plan]
+    PLAN --> SMALL[Two smaller workers]
+    SMALL -->|Scale up| LARGE[Two larger workers]
+    LARGE -->|Scale down| SMALL
+    APPS -.-> DEP[(Separate data service)]
+    class APPS,PLAN azure
+    class SMALL neutral
+    class LARGE warning
+    class DEP data
+          </pre></div>
+          <p class="diagram-caption">In this example, the configured worker count remains two before and after the size change; temporary replacement capacity isn't shown. Blue is the shared plan and apps, gray is the smaller size, orange is the larger size, and teal is a separately managed dependency. Scroll horizontally if needed.</p>
+          <p>Scale up or down changes the plan's worker tier or size; it doesn't itself change the configured instance count. <a href="scaling-out.html">Scale out or in</a> changes the instance count separately. Check that the target tier supports your required instance count.</p>
+          <p>Azure SQL Database, Azure Storage, and other dependencies don't automatically scale when the App Service plan changes. Evaluate their capacity independently.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/manage-scale-up" target="_blank" rel="noopener">Scaling dimensions and related resources</a>, <a href="https://learn.microsoft.com/azure/app-service/overview-hosting-plans" target="_blank" rel="noopener">Shared plan resources</a></div>
+        </section>
+        <section id="choose" class="section-card reveal">
+          <h2>When to Change Size</h2>
+          <div class="table-wrap"><table><thead><tr><th>Situation</th><th>Decision</th></tr></thead><tbody>
+            <tr><td>Workers need more resources</td><td>Investigate sustained CPU or memory pressure and test whether a larger worker improves the workload.</td></tr>
+            <tr><td>A feature is unavailable</td><td>Choose a tier that supports the required features, not only a larger worker.</td></tr>
+            <tr><td>Workload needs less capacity</td><td>Consider a smaller SKU after testing normal load, peaks, and required features.</td></tr>
+            <tr><td>Traffic varies frequently</td><td>Keep a suitable worker size for typical load and consider scale out/in for changing demand.</td></tr>
+          </tbody></table></div>
+          <div class="callout warning"><strong>Important:</strong> Scale up and down can restart the app. Microsoft recommends choosing a suitable size for typical load and using scale out/in for changes in traffic rather than repeatedly resizing workers.</div>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/reliability/reliability-app-service#resilience-to-transient-faults" target="_blank" rel="noopener">App Service resilience to transient faults</a>, <a href="https://learn.microsoft.com/azure/app-service/monitor-app-service" target="_blank" rel="noopener">Monitor App Service</a></div>
+        </section>
+        <section id="requirements" class="section-card reveal">
+          <h2>Compare Target-Tier Requirements</h2>
+          <div class="table-wrap"><table><thead><tr><th>Requirement</th><th>What to inspect</th></tr></thead><tbody>
+            <tr><td>Compute and features</td><td>Compare CPU, memory, storage, custom domains, certificates, autoscale, and other features against each app's needs. See the <a href="app-service-plans.html#compare">plan comparison</a>.</td></tr>
+            <tr><td>Deployment slots</td><td>Slots require Standard, Premium, or Isolated. The target tier must also support the number of slots already in use.</td></tr>
+            <tr><td>Networking</td><td>Check support for virtual network integration and private endpoints, plus the paths needed by deployments and dependencies.</td></tr>
+            <tr><td>Availability</td><td>Check the operating system, region, underlying App Service deployment, and available capacity for the target SKU.</td></tr>
+          </tbody></table></div>
+          <p>For example, Premium v4 doesn't support Windows containers, and its App Service-provided outbound IP addresses aren't stable. If fixed outbound addresses are required, evaluate the documented NAT Gateway integration. Premium v4 may also be unavailable in an existing deployment even when the region offers it.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/overview-hosting-plans" target="_blank" rel="noopener">Plan features and availability</a>, <a href="https://learn.microsoft.com/azure/app-service/deploy-staging-slots" target="_blank" rel="noopener">Deployment slot requirements</a>, <a href="https://learn.microsoft.com/azure/app-service/overview-vnet-integration" target="_blank" rel="noopener">Virtual network integration</a>, <a href="https://learn.microsoft.com/azure/app-service/overview-private-endpoint" target="_blank" rel="noopener">Private endpoints</a>, <a href="https://learn.microsoft.com/azure/app-service/app-service-configure-premium-v4-tier" target="_blank" rel="noopener">Premium v4 availability and outbound IPs</a></div>
+        </section>
+        <section id="scale-down" class="section-card reveal">
+          <h2>Plan a Safe Scale Down</h2>
+          <p>Inventory every app and slot in the plan before selecting a lower tier. Confirm that the target supports their features, current instance count, and expected load; a cheaper tier isn't useful if it breaks deployment or connectivity.</p>
+          <div class="callout"><strong>Example:</strong> Microsoft Learn states that an app with more than five slots can't scale down to Standard because Standard supports five deployment slots. Review the slot count and release process before choosing the target tier. Verified on <time datetime="2026-12-04">December 4, 2026</time>.</div>
+          <p>Test the smaller size with representative load, monitor response times and errors, and leave capacity for peaks and failures. Plan a rollback to a suitable SKU, but don't assume that capacity for a return to the previous SKU will always be immediately available.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/deploy-staging-slots" target="_blank" rel="noopener">Slot limits when changing tiers</a>, <a href="https://learn.microsoft.com/azure/app-service/app-service-plan-manage" target="_blank" rel="noopener">Plan management and capacity</a></div>
+        </section>
+        <section id="capacity" class="section-card reveal">
+          <h2>Capacity and Network Headroom</h2>
+          <div class="cheat">
+            <div class="cheat-item tone-orange"><h3>Subnet addresses</h3><p>With virtual network integration, the plan's integration-subnet IP usage temporarily doubles during an instance-size change while new workers start. Released addresses can take time to become available again.</p></div>
+            <div class="cheat-item tone-blue"><h3>SKU availability</h3><p>A region offering a SKU doesn't guarantee that the current App Service deployment can use it. If necessary, evaluate a new plan and redeployment using the documented options.</p></div>
+            <div class="cheat-item tone-orange"><h3>Asynchronous scaling</h3><p>When asynchronous scaling is enabled, a vertical SKU change can fail if the target SKU can't immediately satisfy the requested worker capacity. It isn't a guarantee of gradual vertical resizing.</p></div>
+          </div>
+          <p>For Windows apps using virtual network integration, also check whether destination subnets overlap worker infrastructure ranges for the current or target SKU. Such overlap can prevent outbound connections.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/overview-vnet-integration" target="_blank" rel="noopener">Integration subnet sizing and Windows address overlap</a>, <a href="https://learn.microsoft.com/azure/app-service/app-service-configure-premium-v4-tier" target="_blank" rel="noopener">Unsupported deployment options</a>, <a href="https://learn.microsoft.com/azure/app-service/app-service-plan-manage#scaling-up-or-down-app-service-plan-skus" target="_blank" rel="noopener">SKU changes with asynchronous scaling</a></div>
+        </section>
+        <section id="cost" class="section-card reveal">
+          <h2>Estimate the Cost Change</h2>
+          <p>For a dedicated plan, each allocated instance is billed at the selected SKU's rate. Apps and slots share that plan capacity; a separate database or other dependency can add its own charges.</p>
+          <div class="formula">Estimated monthly plan compute = target hourly instance rate &times; instance count &times; billed hours</div>
+          <p>For a full month at a constant size and count, use about 730 hours as an estimate. Compare Linux and Windows <a href="app-service-plans.html#cost">East US monthly SKU examples</a>, and review <a href="app-service-plans.html#discounts">Savings Plans and Reserved Instances</a> separately. Actual usage, discounts, taxes, and other services affect the bill.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/overview-hosting-plans#cost-of-app-service-plans" target="_blank" rel="noopener">App Service plan billing</a></div>
+        </section>
+        <section id="operate" class="section-card reveal">
+          <h2>Observe the Change</h2>
+          <p>The app's Azure portal <strong>Scale up (App Service plan)</strong> view lets you select a target tier for the shared plan. Use a planned change window and compare plan CPU and memory, application latency and errors, health checks, and dependency behavior before and after the resize. Check the <strong>Activity log</strong> and the actual plan SKU if a change fails or its effect is unclear.</p>
+          <p>If one app needs independent compute sizing, consider a separate App Service plan. Moving an app has resource-group, region, operating-system, webspace, and virtual network integration restrictions; it is different from resizing its current plan.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/monitor-app-service" target="_blank" rel="noopener">App Service monitoring options</a>, <a href="https://learn.microsoft.com/azure/app-service/app-service-plan-manage#move-an-app-to-another-app-service-plan" target="_blank" rel="noopener">Move an app to another plan</a>, <a href="https://learn.microsoft.com/azure/app-service/manage-scale-up" target="_blank" rel="noopener">Scale up in the Azure portal</a></div>
+        </section>
+        <section id="next" class="section-card reveal"><h2>Next Steps</h2><p>Continue with <a href="scaling-out.html">Scale Out/In</a> to compare instance-count methods, then review <a href="monitoring.html">Monitoring</a>. The four workshop labs don't resize an App Service plan.</p></section>
+        <nav class="pager" aria-label="Workshop pagination"><a class="prev" href="scaling-reliability.html"><small>Previous</small><strong>&larr; Scaling and Reliability</strong></a><a class="next" href="scaling-out.html"><small>Next</small><strong>Scale Out/In &rarr;</strong></a></nav>
+      </main>
+      <aside class="toc" aria-label="Table of contents"><h3>On This Page</h3><a href="#what-is">What Is Scale Up/Down?</a><a href="#how-it-works">How It Works</a><a href="#choose">When to Change Size</a><a href="#requirements">Target-Tier Requirements</a><a href="#scale-down">Plan a Safe Scale Down</a><a href="#capacity">Capacity and Network Headroom</a><a href="#cost">Estimate the Cost Change</a><a href="#operate">Observe the Change</a><a href="#next">Next Steps</a></aside>
+    </div>
+  </div>
+  <script type="module" src="../assets/site.js"></script>
+</body>
+</html>

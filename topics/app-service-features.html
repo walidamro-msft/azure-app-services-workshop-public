@@ -103,9 +103,56 @@ flowchart TD
           <p>Omit the version to use the latest secret version. See <a href="configuration-identity.html#key-vault">Key Vault references</a> for the resolution flow, rotation, slots, and troubleshooting, and practice it in <a href="../labs/lab04-managed-identity.html">Lab 04</a>.</p>
 
           <h3>General Settings</h3>
-          <p>Under <strong>Configuration</strong>, <strong>General settings</strong> includes options such as <strong>Always On</strong> and <strong>Web sockets</strong>. The other tabs address <a href="#stack-settings">stack settings</a>, <a href="#health-check">Health check</a>, <a href="#path-mappings">path mappings</a>, and <a href="#error-pages">error pages</a>. Available controls depend on your operating system and hosting configuration.</p>
+          <p>Under <strong>Configuration</strong>, <strong>General settings</strong> includes options such as <strong>Always On</strong> and, for Windows apps, <a href="#websockets"><strong>Web sockets</strong></a>. The other tabs address <a href="#stack-settings">stack settings</a>, <a href="#health-check">Health check</a>, <a href="#path-mappings">path mappings</a>, and <a href="#error-pages">error pages</a>. Available controls depend on your operating system and hosting configuration.</p>
           <div class="callout warning"><strong>Important:</strong> Never put real secrets in source code, logs, screenshots, or sample values. Plan restarts and slot behavior before changing production settings.</div>
           <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/configure-common" target="_blank" rel="noopener">App settings, connection strings, and general settings</a>, <a href="https://learn.microsoft.com/azure/app-service/app-service-key-vault-references" target="_blank" rel="noopener">Key Vault references</a></div>
+        </section>
+
+        <section id="websockets" class="section-card reveal">
+          <h2>WebSockets</h2>
+          <p>WebSockets keep a long-lived, two-way connection open between a client and your app, so the server can push data without the client polling. Use them for real-time features such as chat, live dashboards, and notifications, for example with ASP.NET Core SignalR or Socket.IO.</p>
+          <div class="diagram-wrap"><pre class="mermaid">
+sequenceDiagram
+    autonumber
+    participant C as Client
+    participant F as App Service front end
+    participant I as App instance
+    C->>F: HTTP request with Upgrade
+    F->>I: Route to instance
+    I-->>C: 101 Switching Protocols
+    rect rgba(0, 120, 212, 0.12)
+    Note over C,I: Front end relays the open connection
+    C->>I: Messages
+    I-->>C: Server push
+    end
+          </pre></div>
+          <p class="diagram-caption">After the upgrade, the connection stays open to one instance; the shaded phase is the persistent two-way channel.</p>
+          <h3>Windows and Linux Differ</h3>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Behavior</th><th>Windows apps</th><th>Linux apps</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Web sockets</strong> setting</td><td>Off by default. Turn it on in <strong>Configuration</strong> &gt; <strong>General settings</strong>.</td><td>No toggle: WebSockets are always enabled, and the <code>webSocketsEnabled</code> setting doesn't apply.</td></tr>
+              <tr><td>Free</td><td>5 connections per instance</td><td>5 connections; more return HTTP <code>429</code></td></tr>
+              <tr><td>Shared</td><td>35 connections per instance</td><td>Not available (Linux has no Shared tier)</td></tr>
+              <tr><td>Basic</td><td>350 connections per instance</td><td>About 50,000 per instance</td></tr>
+              <tr><td>Standard and higher</td><td>No set limit; concurrent-request limits per instance size still apply</td><td>About 50,000 per instance</td></tr>
+            </tbody>
+          </table></div>
+          <figure class="media-panel">
+            <img src="../images/custom/app-service-general-settings-windows.png" alt="Windows app General settings showing Web sockets unchecked, Always on and Session affinity checked, and HTTPS only checked." width="772" height="768" loading="lazy" />
+            <figcaption>On a Windows app, find the <strong>Web sockets</strong> checkbox near <strong>Always on</strong> and <strong>Session affinity</strong>. Here it is off, so WebSocket upgrades aren't accepted until you turn it on and save.</figcaption>
+          </figure>
+          <span class="code-label">Azure CLI (Windows app)</span>
+          <pre class="code" data-lang="bash">az webapp config set --resource-group &lt;resource-group&gt; --name &lt;app-name&gt; --web-sockets-enabled true</pre>
+          <h3>Design for Scale Out</h3>
+          <ul>
+            <li><strong>Session affinity:</strong> without a dedicated real-time service, keep <strong>Session affinity</strong> on so a client's follow-up requests reach the same instance. For SignalR, enable WebSockets and session affinity on the app.</li>
+            <li><strong>Offload connections:</strong> with Azure SignalR Service, clients connect their WebSockets to that service instead of your app, so the app doesn't need the WebSocket or session affinity settings.</li>
+            <li><strong>Node.js on Linux:</strong> disable <code>perMessageDeflate</code> on the server, for example <code>require('socket.io')(server, { perMessageDeflate: false })</code>.</li>
+            <li><strong>Plan for reconnects:</strong> restarts, swaps, and scale-in close open connections. Make clients reconnect and rebuild their state.</li>
+          </ul>
+          <div class="callout"><strong>Note:</strong> Verified against Microsoft Learn on <time datetime="2026-12-04">December 4, 2026</time>. The Linux limits come from the App Service limits table; Windows connections on Standard and higher are bounded by the instance's maximum concurrent requests.</div>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/configure-common" target="_blank" rel="noopener">Configure general settings</a>, <a href="https://learn.microsoft.com/azure/app-service/faq-app-service-linux" target="_blank" rel="noopener">WebSockets on Linux apps</a>, <a href="https://learn.microsoft.com/azure/azure-resource-manager/management/azure-subscription-service-limits#azure-app-service-limits" target="_blank" rel="noopener">App Service WebSocket limits</a>, <a href="https://learn.microsoft.com/aspnet/core/signalr/publish-to-azure-web-app" target="_blank" rel="noopener">SignalR on App Service</a></div>
         </section>
 
         <section id="stack-settings" class="section-card reveal">
@@ -241,7 +288,7 @@ flowchart TD
           <div class="cheat">
             <div class="cheat-item tone-blue"><h3 id="custom-domains">Custom Domains</h3><p>Use <strong>Custom domains</strong> to validate and map a DNS name you control to the app. A domain mapping and an HTTPS certificate binding are separate decisions.</p></div>
             <div class="cheat-item tone-green"><h3 id="certificates">Certificates</h3><p>Use <strong>Certificates</strong> to add a supported managed, imported, or uploaded certificate. Bind a suitable private certificate to the custom domain for HTTPS, and check issuance and renewal requirements for your DNS configuration.</p></div>
-            <div class="cheat-item tone-blue"><h3 id="networking-features">Networking</h3><p>Use <strong>Networking</strong> to review inbound access and outbound connectivity. Private endpoints address inbound access; virtual network integration addresses outbound connectivity. Review DNS and public access separately in <a href="networking-security.html#directions">Networking and Security</a>.</p></div>
+            <div class="cheat-item tone-blue"><h3 id="networking-features">Networking</h3><p>Use <strong>Networking</strong> to review inbound access and outbound connectivity. Private endpoints address inbound access; virtual network integration addresses outbound connectivity. Review <a href="networking-security.html#directions">Networking and Security</a> and the <a href="hybrid-connections.html">Hybrid Connections</a> and <a href="cdn.html">CDN</a> deep dives.</p></div>
           </div>
           <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/app-service-web-tutorial-custom-domain" target="_blank" rel="noopener">Custom domains</a>, <a href="https://learn.microsoft.com/azure/app-service/configure-ssl-certificate" target="_blank" rel="noopener">Certificates</a>, <a href="https://learn.microsoft.com/azure/app-service/networking-features" target="_blank" rel="noopener">Networking features</a></div>
         </section>
@@ -287,7 +334,7 @@ flowchart TD
         </section>
         <nav class="pager" aria-label="Workshop pagination"><a class="prev" href="hosting-isolation.html"><small>Previous</small><strong>&larr; Hosting and Isolation</strong></a><a class="next" href="deployment-releases.html"><small>Next</small><strong>Deployment and Releases &rarr;</strong></a></nav>
       </main>
-      <aside class="toc" aria-label="Table of contents"><h3>On This Page</h3><a href="#what-is">How the Features Fit</a><a href="#deployment">Deployment and Background Work</a><a href="#configuration">Runtime and Configuration</a><a href="#stack-settings">Stack Settings</a><a href="#path-mappings">Path Mappings</a><a href="#error-pages">Error Pages</a><a href="#access">Authentication and Access</a><a href="#networking">Domains and Networking</a><a href="#reliability">Health, Instances, and Backups</a><a href="#operations">Testing and Operations</a><a href="#next">Next Steps</a></aside>
+      <aside class="toc" aria-label="Table of contents"><h3>On This Page</h3><a href="#what-is">How the Features Fit</a><a href="#deployment">Deployment and Background Work</a><a href="#configuration">Runtime and Configuration</a><a href="#websockets">WebSockets</a><a href="#stack-settings">Stack Settings</a><a href="#path-mappings">Path Mappings</a><a href="#error-pages">Error Pages</a><a href="#access">Authentication and Access</a><a href="#networking">Domains and Networking</a><a href="#reliability">Health, Instances, and Backups</a><a href="#operations">Testing and Operations</a><a href="#next">Next Steps</a></aside>
     </div>
   </div>
   <script type="module" src="../assets/site.js"></script>

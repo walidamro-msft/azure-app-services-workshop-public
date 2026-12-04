@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scale Out/In &middot; Azure App Service Workshop</title>
+  <meta name="description" content="Compare manual, rules-based, and automatic App Service scale-out, and understand asynchronous plan scaling, limits, and cost." />
+  <script>(function(){var t=localStorage.getItem("workshop-theme");document.documentElement.setAttribute("data-theme",(t==="light"||t==="dark")?t:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));})();</script>
+  <link rel="icon" type="image/svg+xml" href="../images/azure/10035-icon-service-App-Services.svg" />
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body data-root=".." data-active="scaling-out">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../index.html">Home</a><span class="sep">/</span><span>Topics</span><span class="sep">/</span><a href="scaling-reliability.html">Scaling and Reliability</a><span class="sep">/</span><span>Scale Out/In</span></nav>
+    <header class="hero"><h1>Scale Out/In</h1><p class="subtitle">Choose how your App Service plan adds and removes instances, and understand automatic and asynchronous scaling.</p><div class="badge-row"><span class="badge">Optional deep dive</span><span class="badge">L300</span><span class="badge">~10 min</span></div></header>
+    <div class="layout">
+      <main class="content">
+        <section id="what-is" class="section-card reveal">
+          <h2>What Is Scale Out?</h2>
+          <p>Scale out adds VM instances to an App Service plan; scale in removes them. Instance size is determined by the plan's pricing tier. For changing that tier or size, see <a href="scaling-up-down.html">Scale Up/Down</a>.</p>
+          <p>Apps in a plan share its compute. With manual or rules-based scaling, apps and deployment slots use all plan instances by default; per-app scaling can limit their placement. Automatic scaling uses its own per-app settings.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/overview-hosting-plans#considerations-for-running-and-scaling-an-app" target="_blank" rel="noopener">App Service plan scaling</a>, <a href="https://learn.microsoft.com/azure/app-service/manage-scale-per-app" target="_blank" rel="noopener">Per-app scaling</a></div>
+        </section>
+        <section id="methods" class="section-card reveal">
+          <h2>Choose a Scale-Out Method</h2>
+          <figure class="media-panel">
+            <img src="../images/custom/scaling-out-portal.png" alt="Scale-out settings showing Manual, Automatic, Rules Based, instance count, and an Async scaling checkbox." width="800" height="356" loading="lazy" />
+            <figcaption>The <strong>Scale out (App Service plan)</strong> page lists <strong>Manual</strong>, <strong>Automatic</strong>, and <strong>Rules Based</strong> separately from <strong>Async scaling</strong>. <a href="../images/custom/scaling-out-portal.png" target="_blank" rel="noopener">View the full-size image</a>.</figcaption>
+          </figure>
+          <div class="table-wrap"><table><thead><tr><th>Method</th><th>Available tiers</th><th>How capacity changes</th></tr></thead><tbody>
+            <tr><td><strong>Manual</strong></td><td>Basic and higher</td><td>You set the plan instance count and change it when needed.</td></tr>
+            <tr><td><strong>Rules Based</strong> (Azure Monitor autoscale)</td><td>Standard and higher</td><td>Metric rules or schedules adjust the plan's instance count.</td></tr>
+            <tr><td><strong>Automatic</strong> (App Service automatic scaling)</td><td>Premium v2&ndash;v4</td><td>App Service responds to incoming HTTP traffic, within plan and per-app limits.</td></tr>
+          </tbody></table></div>
+          <p>Use one scaling method for a plan. Choose rules when CPU, memory, queues, custom metrics, or a schedule should drive capacity. Choose automatic scaling when HTTP traffic should drive the decision without rules.</p>
+          <p>Availability verified against Microsoft Learn on <time datetime="2026-12-04">December 4, 2026</time>.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/manage-automatic-scaling#scale-out-options-available-in-app-service" target="_blank" rel="noopener">Scale-out options</a>, <a href="https://learn.microsoft.com/azure/azure-monitor/autoscale/autoscale-overview" target="_blank" rel="noopener">Azure Monitor autoscale</a></div>
+        </section>
+        <section id="in-action" class="section-card reveal">
+          <h2>See Each Method in Action</h2>
+          <p>Each animation loops through three stages. Watch what triggers the change in instance count. Green boxes are running instances, dashed boxes are empty or prewarmed capacity, and orange marks pending or rule-driven activity.</p>
+
+          <h3>Manual</h3>
+          <svg class="svg-diagram svg-anim" viewBox="0 0 720 280" role="img" aria-labelledby="anim-manual-title anim-manual-desc">
+            <title id="anim-manual-title">Manual scale out</title>
+            <desc id="anim-manual-desc">You set the plan to 2 instances, change the count to 4 when you expect more traffic, and set it back to 2 when demand drops. Nothing changes unless you act.</desc>
+            <rect class="box-gray" x="20" y="90" width="160" height="80" rx="10" />
+            <rect class="ring anim click" x="13" y="83" width="174" height="94" rx="14" />
+            <text x="100" y="124" text-anchor="middle" class="text-strong">You</text>
+            <text x="100" y="146" text-anchor="middle" class="muted text-small">Set the instance count</text>
+            <line class="line" x1="180" y1="130" x2="231" y2="130" />
+            <polygon class="arrow-head" points="240,130 230,124 230,136" />
+            <rect class="box-blue" x="240" y="34" width="460" height="196" rx="12" />
+            <text x="258" y="60" class="text-strong">App Service plan</text>
+            <text x="684" y="60" text-anchor="end" class="anim ph1">Instance count: 2</text>
+            <text x="684" y="60" text-anchor="end" class="anim ph2">Instance count: 4</text>
+            <text x="684" y="60" text-anchor="end" class="anim ph3">Instance count: 2</text>
+            <rect class="box-green" x="258" y="82" width="96" height="120" rx="8" />
+            <text x="306" y="146" text-anchor="middle">Instance 1</text>
+            <rect class="box-green" x="368" y="82" width="96" height="120" rx="8" />
+            <text x="416" y="146" text-anchor="middle">Instance 2</text>
+            <rect class="box-dashed" x="478" y="82" width="96" height="120" rx="8" />
+            <rect class="box-dashed" x="588" y="82" width="96" height="120" rx="8" />
+            <g class="anim inst-a">
+              <rect class="box-green" x="478" y="82" width="96" height="120" rx="8" />
+              <text x="526" y="146" text-anchor="middle">Instance 3</text>
+              <rect class="box-green" x="588" y="82" width="96" height="120" rx="8" />
+              <text x="636" y="146" text-anchor="middle">Instance 4</text>
+            </g>
+            <text x="360" y="260" text-anchor="middle" class="text-strong anim ph1">1. You set a fixed count of 2 instances.</text>
+            <text x="360" y="260" text-anchor="middle" class="text-strong anim ph2">2. You expect more traffic, so you change the count to 4.</text>
+            <text x="360" y="260" text-anchor="middle" class="text-strong anim ph3">3. Demand drops, and you set the count back to 2.</text>
+          </svg>
+          <p class="diagram-caption">The count changes only when you change it, so you must predict demand.</p>
+
+          <h3>Rules Based</h3>
+          <svg class="svg-diagram svg-anim" viewBox="0 0 720 280" role="img" aria-labelledby="anim-rules-title anim-rules-desc">
+            <title id="anim-rules-title">Rules-based autoscale</title>
+            <desc id="anim-rules-desc">Azure Monitor autoscale watches CPU. When CPU passes 70 percent, the scale-out rule adds instances up to the maximum of 4. When CPU drops below 30 percent, the scale-in rule removes them down to the minimum of 2.</desc>
+            <text x="20" y="24" class="text-strong">Azure Monitor autoscale</text>
+            <rect class="box-gray" x="20" y="34" width="220" height="196" rx="12" />
+            <text x="56" y="68" text-anchor="middle" class="text-small text-strong anim ph1">CPU 40%</text>
+            <text x="56" y="68" text-anchor="middle" class="text-small text-strong anim ph2">CPU 85%</text>
+            <text x="56" y="68" text-anchor="middle" class="text-small text-strong anim ph3">CPU 25%</text>
+            <rect class="gauge-track" x="36" y="80" width="40" height="130" rx="4" />
+            <g class="anim cpu-level">
+              <rect class="fill-brand" x="36" y="80" width="40" height="130" rx="4" />
+              <rect class="fill-danger anim ph2" x="36" y="80" width="40" height="130" rx="4" />
+            </g>
+            <line class="line-dashed" x1="30" y1="119" x2="82" y2="119" />
+            <line class="line-dashed" x1="30" y1="171" x2="82" y2="171" />
+            <rect class="box-orange" x="92" y="84" width="138" height="52" rx="8" />
+            <rect class="ring anim ph2" x="87" y="79" width="148" height="62" rx="11" />
+            <text x="161" y="106" text-anchor="middle" class="text-small text-strong">Scale-out rule</text>
+            <text x="161" y="124" text-anchor="middle" class="text-small">CPU &gt; 70%: add 1</text>
+            <rect class="box-orange" x="92" y="152" width="138" height="52" rx="8" />
+            <rect class="ring anim ph3" x="87" y="147" width="148" height="62" rx="11" />
+            <text x="161" y="174" text-anchor="middle" class="text-small text-strong">Scale-in rule</text>
+            <text x="161" y="192" text-anchor="middle" class="text-small">CPU &lt; 30%: remove 1</text>
+            <line class="line" x1="240" y1="130" x2="261" y2="130" />
+            <polygon class="arrow-head" points="270,130 260,124 260,136" />
+            <rect class="box-blue" x="270" y="34" width="430" height="196" rx="12" />
+            <text x="288" y="60" class="text-strong">App Service plan</text>
+            <text x="684" y="60" text-anchor="end" class="muted text-small">Minimum 2, maximum 4</text>
+            <rect class="box-green" x="288" y="86" width="92" height="116" rx="8" />
+            <text x="334" y="148" text-anchor="middle">Instance 1</text>
+            <rect class="box-green" x="390" y="86" width="92" height="116" rx="8" />
+            <text x="436" y="148" text-anchor="middle">Instance 2</text>
+            <rect class="box-dashed" x="492" y="86" width="92" height="116" rx="8" />
+            <rect class="box-dashed" x="594" y="86" width="92" height="116" rx="8" />
+            <g class="anim inst-a">
+              <rect class="box-green" x="492" y="86" width="92" height="116" rx="8" />
+              <text x="538" y="148" text-anchor="middle">Instance 3</text>
+            </g>
+            <g class="anim inst-b">
+              <rect class="box-green" x="594" y="86" width="92" height="116" rx="8" />
+              <text x="640" y="148" text-anchor="middle">Instance 4</text>
+            </g>
+            <text x="360" y="260" text-anchor="middle" class="text-strong anim ph1">1. CPU is normal: the plan runs its minimum of 2.</text>
+            <text x="360" y="260" text-anchor="middle" class="text-strong anim ph2">2. CPU passes 70%: the scale-out rule adds instances.</text>
+            <text x="360" y="260" text-anchor="middle" class="text-strong anim ph3">3. CPU drops below 30%: the scale-in rule removes them.</text>
+          </svg>
+          <p class="diagram-caption">Metric rules and schedules drive the count within the minimum and maximum you set. The thresholds and instance limits shown here are illustrative.</p>
+
+          <h3>Automatic</h3>
+          <svg class="svg-diagram svg-anim" viewBox="0 0 720 280" role="img" aria-labelledby="anim-auto-title anim-auto-desc">
+            <title id="anim-auto-title">Automatic scaling</title>
+            <desc id="anim-auto-desc">With low HTTP traffic, the app runs one always-ready instance with one prewarmed instance as a buffer. When requests increase, the prewarmed instance starts serving and App Service adds instances and a new prewarmed buffer. When traffic drops, it scales back in without any rules.</desc>
+            <rect class="box-gray" x="20" y="95" width="130" height="70" rx="10" />
+            <text x="85" y="125" text-anchor="middle" class="text-strong">Clients</text>
+            <text x="85" y="146" text-anchor="middle" class="muted text-small">HTTP requests</text>
+            <line class="line-dashed" x1="150" y1="130" x2="261" y2="130" />
+            <polygon class="arrow-head" points="270,130 260,124 260,136" />
+            <circle class="dot travel-x" cx="158" cy="130" r="5" style="--d:96px" />
+            <circle class="dot travel-x" cx="158" cy="130" r="5" style="--d:96px;animation-delay:-1s" />
+            <g class="anim ph2">
+              <circle class="dot travel-x" cx="158" cy="120" r="5" style="--d:96px;animation-duration:1.2s;animation-delay:-0.3s" />
+              <circle class="dot travel-x" cx="158" cy="140" r="5" style="--d:96px;animation-duration:1.2s;animation-delay:-0.6s" />
+              <circle class="dot travel-x" cx="158" cy="120" r="5" style="--d:96px;animation-duration:1.2s;animation-delay:-0.9s" />
+              <circle class="dot travel-x" cx="158" cy="140" r="5" style="--d:96px;animation-duration:1.2s" />
+            </g>
+            <rect class="box-blue" x="270" y="34" width="430" height="196" rx="12" />
+            <text x="288" y="60" class="text-strong">App Service plan</text>
+            <text x="684" y="60" text-anchor="end" class="muted text-small">Up to Maximum burst</text>
+            <rect class="box-green" x="288" y="86" width="92" height="116" rx="8" />
+            <text x="334" y="140" text-anchor="middle">Instance 1</text>
+            <text x="334" y="160" text-anchor="middle" class="muted text-small">Always ready</text>
+            <g class="anim hide-p2">
+              <rect class="box-dashed" x="390" y="86" width="92" height="116" rx="8" />
+              <text x="436" y="140" text-anchor="middle">Prewarmed</text>
+              <text x="436" y="160" text-anchor="middle" class="muted text-small">Buffer</text>
+            </g>
+            <g class="anim ph2">
+              <rect class="box-green" x="390" y="86" width="92" height="116" rx="8" />
+              <text x="436" y="140" text-anchor="middle">Instance 2</text>
+              <text x="436" y="160" text-anchor="middle" class="muted text-small">Serving</text>
+            </g>
+            <g class="anim inst-a">
+              <rect class="box-green" x="492" y="86" width="92" height="116" rx="8" />
+              <text x="538" y="140" text-anchor="middle">Instance 3</text>
+              <text x="538" y="160" text-anchor="middle" class="muted text-small">Serving</text>
+            </g>
+            <g class="anim inst-b">
+              <rect class="box-dashed" x="594" y="86" width="92" height="116" rx="8" />
+              <text x="640" y="140" text-anchor="middle">Prewarmed</text>
+              <text x="640" y="160" text-anchor="middle" class="muted text-small">New buffer</text>
+            </g>
+            <text x="360" y="260" text-anchor="middle" class="text-strong anim ph1">1. Low traffic: one always-ready instance plus a prewarmed buffer.</text>
+            <text x="360" y="260" text-anchor="middle" class="text-strong anim ph2">2. HTTP load rises: the buffer serves, and App Service adds more.</text>
+            <text x="360" y="260" text-anchor="middle" class="text-strong anim ph3">3. Load drops: App Service scales back in without any rules.</text>
+          </svg>
+          <p class="diagram-caption">The platform reacts to HTTP load on its own. You set only the always-ready count, an optional per-app limit, and the plan's maximum burst.</p>
+
+          <h3>Asynchronous Scale-Out (Preview)</h3>
+          <svg class="svg-diagram svg-anim" viewBox="0 0 720 280" role="img" aria-labelledby="anim-async-title anim-async-desc">
+            <title id="anim-async-title">Asynchronous scale-out</title>
+            <desc id="anim-async-desc">You request 15 instances when only 6 are available. App Service starts the 6, keeps the target of 15, and requests more capacity. Instances are added in batches as capacity arrives until the plan reaches 15.</desc>
+            <rect class="box-gray" x="20" y="60" width="170" height="70" rx="10" />
+            <text x="105" y="90" text-anchor="middle" class="text-strong">Your request</text>
+            <text x="105" y="112" text-anchor="middle" class="muted text-small">Target: 15 instances</text>
+            <line class="line" x1="190" y1="95" x2="231" y2="95" />
+            <polygon class="arrow-head" points="240,95 230,89 230,101" />
+            <rect class="box-orange" x="20" y="150" width="170" height="70" rx="10" />
+            <text x="105" y="180" text-anchor="middle" class="text-strong">App Service</text>
+            <text x="105" y="202" text-anchor="middle" class="text-small">Requests more capacity</text>
+            <g class="anim async-c2"><line class="flow" x1="190" y1="185" x2="240" y2="185" /></g>
+            <rect class="box-blue" x="240" y="34" width="460" height="196" rx="12" />
+            <text x="258" y="60" class="text-strong">App Service plan</text>
+            <text x="684" y="60" text-anchor="end" class="anim async-c1">Running: 0 of 15</text>
+            <text x="684" y="60" text-anchor="end" class="anim async-n6">Running: 6 of 15</text>
+            <text x="684" y="60" text-anchor="end" class="anim async-n9">Running: 9 of 15</text>
+            <text x="684" y="60" text-anchor="end" class="anim async-n12">Running: 12 of 15</text>
+            <text x="684" y="60" text-anchor="end" class="anim async-n15">Running: 15 of 15</text>
+            <g>
+              <rect class="box-dashed" x="266" y="76" width="72" height="40" rx="6" />
+              <rect class="box-dashed" x="350" y="76" width="72" height="40" rx="6" />
+              <rect class="box-dashed" x="434" y="76" width="72" height="40" rx="6" />
+              <rect class="box-dashed" x="518" y="76" width="72" height="40" rx="6" />
+              <rect class="box-dashed" x="602" y="76" width="72" height="40" rx="6" />
+              <rect class="box-dashed" x="266" y="128" width="72" height="40" rx="6" />
+              <rect class="box-dashed" x="350" y="128" width="72" height="40" rx="6" />
+              <rect class="box-dashed" x="434" y="128" width="72" height="40" rx="6" />
+              <rect class="box-dashed" x="518" y="128" width="72" height="40" rx="6" />
+              <rect class="box-dashed" x="602" y="128" width="72" height="40" rx="6" />
+              <rect class="box-dashed" x="266" y="180" width="72" height="40" rx="6" />
+              <rect class="box-dashed" x="350" y="180" width="72" height="40" rx="6" />
+              <rect class="box-dashed" x="434" y="180" width="72" height="40" rx="6" />
+              <rect class="box-dashed" x="518" y="180" width="72" height="40" rx="6" />
+              <rect class="box-dashed" x="602" y="180" width="72" height="40" rx="6" />
+            </g>
+            <g class="anim async-now">
+              <rect class="box-orange" x="266" y="76" width="72" height="40" rx="6" />
+              <rect class="box-orange" x="350" y="76" width="72" height="40" rx="6" />
+              <rect class="box-orange" x="434" y="76" width="72" height="40" rx="6" />
+              <rect class="box-orange" x="518" y="76" width="72" height="40" rx="6" />
+              <rect class="box-orange" x="602" y="76" width="72" height="40" rx="6" />
+              <rect class="box-orange" x="266" y="128" width="72" height="40" rx="6" />
+            </g>
+            <g class="anim async-b1">
+              <rect class="box-orange" x="350" y="128" width="72" height="40" rx="6" />
+              <rect class="box-orange" x="434" y="128" width="72" height="40" rx="6" />
+              <rect class="box-orange" x="518" y="128" width="72" height="40" rx="6" />
+            </g>
+            <g class="anim async-b2">
+              <rect class="box-orange" x="602" y="128" width="72" height="40" rx="6" />
+              <rect class="box-orange" x="266" y="180" width="72" height="40" rx="6" />
+              <rect class="box-orange" x="350" y="180" width="72" height="40" rx="6" />
+            </g>
+            <g class="anim async-b3">
+              <rect class="box-orange" x="434" y="180" width="72" height="40" rx="6" />
+              <rect class="box-orange" x="518" y="180" width="72" height="40" rx="6" />
+              <rect class="box-orange" x="602" y="180" width="72" height="40" rx="6" />
+            </g>
+            <g class="anim async-done">
+              <rect class="box-green" x="266" y="76" width="72" height="40" rx="6" />
+              <rect class="box-green" x="350" y="76" width="72" height="40" rx="6" />
+              <rect class="box-green" x="434" y="76" width="72" height="40" rx="6" />
+              <rect class="box-green" x="518" y="76" width="72" height="40" rx="6" />
+              <rect class="box-green" x="602" y="76" width="72" height="40" rx="6" />
+              <rect class="box-green" x="266" y="128" width="72" height="40" rx="6" />
+              <rect class="box-green" x="350" y="128" width="72" height="40" rx="6" />
+              <rect class="box-green" x="434" y="128" width="72" height="40" rx="6" />
+              <rect class="box-green" x="518" y="128" width="72" height="40" rx="6" />
+              <rect class="box-green" x="602" y="128" width="72" height="40" rx="6" />
+              <rect class="box-green" x="266" y="180" width="72" height="40" rx="6" />
+              <rect class="box-green" x="350" y="180" width="72" height="40" rx="6" />
+              <rect class="box-green" x="434" y="180" width="72" height="40" rx="6" />
+              <rect class="box-green" x="518" y="180" width="72" height="40" rx="6" />
+              <rect class="box-green" x="602" y="180" width="72" height="40" rx="6" />
+            </g>
+            <text x="360" y="260" text-anchor="middle" class="text-strong anim async-c1">1. You request 15 instances in one operation.</text>
+            <text x="360" y="260" text-anchor="middle"             class="text-strong anim async-c2">2. 6 start right away; App Service adds more as capacity frees up.</text>
+                        <text x="360" y="260" text-anchor="middle" class="text-strong anim async-c3">3. The plan reaches its target of 15 instances.</text>
+          </svg>
+          <p class="diagram-caption">Asynchronous scaling changes how a plan-level target is fulfilled: you don't have to lower the request and retry. Orange marks partial capacity, and green marks the target reached. The batch timing is illustrative.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/manage-automatic-scaling" target="_blank" rel="noopener">Automatic scaling</a>, <a href="https://learn.microsoft.com/azure/azure-monitor/autoscale/autoscale-overview" target="_blank" rel="noopener">Azure Monitor autoscale</a>, <a href="https://learn.microsoft.com/azure/app-service/app-service-plan-manage?tabs=asyncscaleout#scale-an-app-service-plan-asynchronously-preview" target="_blank" rel="noopener">Asynchronous scaling</a></div>
+        </section>
+        <section id="rules-based" class="section-card reveal">
+          <h2>Rules-Based Autoscale</h2>
+          <p>Azure Monitor autoscale changes the instance count of the <em>entire App Service plan</em>, affecting the apps that share it. Unlike <a href="#automatic">App Service automatic scaling</a>, it uses the metric rules and schedules you define, rather than making per-app decisions from HTTP traffic.</p>
+          <p>The Microsoft Learn walkthrough requires a Standard or higher plan containing at least one app, plus <strong>Owner</strong>, <strong>Contributor</strong>, or a custom role with <code>Microsoft.Insights/autoscaleSettings/*</code> permissions on the plan. Find the settings under <strong>Monitor</strong> &gt; <strong>Autoscale</strong> or the plan's <strong>Scale out (App Service plan)</strong> page.</p>
+          <p>A plan can have at most one autoscale setting. Its scale conditions, also called <em>profiles</em>, define the rules, instance limits, and optional schedules for different workloads.</p>
+          <h3>Metric Rules and Instance Limits</h3>
+          <p>In <strong>Custom autoscale</strong>, choose a metric, aggregation and time window, threshold, scale action, and cooldown for each rule. You can use plan metrics such as CPU or memory, supported metrics from another resource, or custom metrics. The time window and aggregation determine the metric value compared with the threshold; cooldown governs when a rule can act after a scale action. Configure both scale-out and scale-in rules so capacity can move in both directions.</p>
+          <p><strong>Microsoft Learn example:</strong></p>
+          <ul>
+            <li><strong>Scale out:</strong> When the plan's <strong>CPU Percentage</strong>, aggregated over a 10-minute window, is greater than 70%, increase the count by one.</li>
+            <li><strong>Scale in:</strong> When <strong>CPU Percentage</strong> is less than 20%, decrease the count by one.</li>
+            <li><strong>Instance limits:</strong> Minimum: 1; maximum: 3; default: 1.</li>
+            <li><strong>Cooldown:</strong> The default is 5 minutes. After a scale action, each candidate rule must wait for its own cooldown before it can trigger another action.</li>
+          </ul>
+          <p>These are the values in the linked walkthrough, not universal recommendations. Repeated eligible actions can add or remove instances within the limits. The animation above uses a different example: a minimum of 2, maximum of 4, and scale-in threshold of 30%. Test thresholds and timings against your workload.</p>
+          <p>The <strong>Default</strong> count is a safety fallback, not an ordinary target. If a metric can't be read and capacity is below the default, autoscale scales out to the default; it doesn't scale in to that value when capacity is already higher.</p>
+          <h3>Scheduled Conditions</h3>
+          <p>The default condition applies when no scheduled condition is active. A recurring condition can use a fixed count during a quiet period, such as Sunday, or its own metric rules and limits. A fixed-date condition can cover a one-time event with different capacity limits. Configure the schedule's time zone for your workload.</p>
+          <p>Autoscale evaluates fixed-date conditions before recurring conditions, then the default condition, and uses the first applicable condition. Check overlapping schedules and their limits before relying on them.</p>
+          <h3>Rule Evaluation and Flapping</h3>
+          <p>Within the active condition, autoscale evaluates scale-out first: <em>any</em> scale-out rule can trigger an increase, and the largest proposed increase wins. If no scale-out rule triggers, <em>all</em> scale-in rules must be met before a decrease; autoscale chooses the smallest proposed decrease.</p>
+          <p><em>Flapping</em> is repeated scaling in and out as one action triggers the opposite rule. Leave a margin between thresholds and choose windows and cooldowns that allow for startup and metric stabilization. Autoscale can defer or reduce a scale-in to avoid flapping.</p>
+          <div class="callout"><strong>Note:</strong> A manual count outside the configured autoscale range is temporary: the autoscale engine returns it to the minimum or maximum on its next evaluation.</div>
+          <p>Availability and autoscale behavior verified against Microsoft Learn on <time datetime="2026-12-04">December 4, 2026</time>.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/azure-monitor/autoscale/autoscale-get-started" target="_blank" rel="noopener">Get started with autoscale</a>, <a href="https://learn.microsoft.com/azure/azure-monitor/autoscale/autoscale-understanding-settings" target="_blank" rel="noopener">Settings and evaluation</a>, <a href="https://learn.microsoft.com/azure/azure-monitor/autoscale/autoscale-best-practices" target="_blank" rel="noopener">Best practices</a>, <a href="https://learn.microsoft.com/azure/azure-monitor/autoscale/autoscale-flapping" target="_blank" rel="noopener">Flapping</a></div>
+        </section>
+        <section id="automatic" class="section-card reveal">
+          <h2>Automatic Scaling for HTTP Traffic</h2>
+          <p>Enable automatic scaling on the plan and configure each web app. App Service monitors incoming HTTP load and adjusts instances without custom scaling rules. Apps in the same plan can scale differently while sharing plan capacity.</p>
+          <div class="table-wrap"><table><thead><tr><th>Setting</th><th>Scope</th><th>What it controls</th></tr></thead><tbody>
+            <tr><td><strong>Maximum burst</strong></td><td>Plan</td><td>Maximum plan instances for HTTP-driven scaling. Premium v2&ndash;v4 support up to 30; the value must be at least the plan's specified worker count.</td></tr>
+            <tr><td><strong>Always ready instances</strong></td><td>App</td><td>Minimum app instances kept ready, with a minimum of one.</td></tr>
+            <tr><td><strong>Enforce scale-out limit</strong> and <strong>Maximum scale limit</strong></td><td>App</td><td>Optional per-app maximum, from 1 to the plan's <strong>Maximum burst</strong>. Use it to protect a capacity-limited dependency.</td></tr>
+            <tr><td>Prewarmed instances</td><td>App</td><td>A buffer for scale and activation events. The default is one; change this setting through Azure CLI, not the portal.</td></tr>
+          </tbody></table></div>
+          <p>Automatic scaling supports Windows and Linux web apps deployed as code or containers, but not Azure Functions apps or deployment slot traffic. A plan containing both web apps and Azure Functions apps has automatic scaling disabled.</p>
+          <div class="callout warning"><strong>Important:</strong> Microsoft Learn says enabling automatic scaling disables ARR affinity for existing apps, but also recommends disabling it manually. Verify the effective setting for each app and test session behavior.</div>
+          <p>Limits verified against Microsoft Learn on <time datetime="2026-12-04">December 4, 2026</time>.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/manage-automatic-scaling" target="_blank" rel="noopener">Automatic scaling settings and FAQ</a></div>
+        </section>
+        <section id="async" class="section-card reveal">
+          <h2>Asynchronous Scale-Out (Preview)</h2>
+          <p>Asynchronous scaling changes how the platform fulfills a plan-level instance target; it isn't a fourth traffic or rules-based scaling method. Microsoft documents it for plan creation and manual scale-out. It is in preview for Basic, Standard, and Premium plans.</p>
+          <p>For example, on a plan that supports 15 instances, you request 15 when only 6 are available. Instead of asking you to lower the request and retry, App Service uses available instances and requests additional capacity while keeping the original target.</p>
+          <div class="diagram-wrap"><pre class="mermaid">
+flowchart TD
+    TARGET[Request 15 instances] --> AVAILABLE[6 instances available]
+    AVAILABLE --> MORE[Request more capacity]
+    MORE --> REACHED[15 when available]
+    class TARGET azure
+    class AVAILABLE,MORE warning
+    class REACHED success
+          </pre></div>
+          <p class="diagram-caption">In this example, orange indicates partial capacity or a pending request; green indicates the target when capacity becomes available.</p>
+          <div class="callout warning"><strong>Important:</strong> A requested target is not the same as available capacity. Monitor the actual worker count and workload health while the plan scales; the target might take time to reach.</div>
+          <ul>
+            <li><strong>App Service Environment:</strong> plans scale asynchronously by default there; this behavior isn't configurable.</li>
+            <li><strong>Cancel a pending operation:</strong> set <code>TargetWorkerCount</code> to <code>0</code>. Other property changes, including SKU or instance count, don't cancel it. A count change that can't complete synchronously is ignored unless the target is also changed.</li>
+            <li><strong>Change the SKU:</strong> no other plan properties can change in the same operation. The change can fail if enough workers aren't available in the new SKU. Adjust capacity deliberately, then retry and use asynchronous scale-out for the desired target.</li>
+          </ul>
+          <p>Preview status and tier support verified against Microsoft Learn on <time datetime="2026-12-04">December 4, 2026</time>.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/app-service-plan-manage?tabs=asyncscaleout#scale-an-app-service-plan-asynchronously-preview" target="_blank" rel="noopener">Scale an App Service plan asynchronously</a></div>
+        </section>
+        <section id="operate" class="section-card reveal">
+          <h2>Operate and Observe</h2>
+          <div class="cheat">
+            <div class="cheat-item tone-blue"><h3>Check actual capacity</h3><p>Compare the plan's current instance count with its target. For automatic scaling, the <code>AutomaticScalingInstanceCount</code> metric shows app instances, including a prewarmed instance when allocated.</p></div>
+            <div class="cheat-item tone-orange"><h3>Protect dependencies</h3><p>Set appropriate maximums and test whether databases, queues, and other downstream services can handle more concurrent instances.</p></div>
+            <div class="cheat-item tone-green"><h3>Design for scale-in</h3><p>Keep shared session state outside individual instances where possible, and test startup, instance removal, and in-flight work under load.</p></div>
+          </div>
+          <p>For rules-based autoscale, <strong>Run history</strong> shows scale events and instance counts, <strong>JSON</strong> shows the setting, and <strong>Notify</strong> can send email or webhook notifications for scale events. The Azure Monitor activity log also records failures, unavailable metrics, and flapping.</p>
+          <div class="callout"><strong>What to inspect:</strong> If a rule doesn't scale as expected, check the active condition, metric window, instance limits, cooldown, and activity log. Correlate instance counts with response time, errors, and dependency health; see <a href="monitoring.html">Monitoring</a> for the broader observability model.</div>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/manage-automatic-scaling#how-do-i-track-the-number-of-scaled-out-instances-during-the-automatic-scaling-event" target="_blank" rel="noopener">Automatic scaling metric</a>, <a href="https://learn.microsoft.com/azure/azure-monitor/autoscale/autoscale-get-started#additional-settings" target="_blank" rel="noopener">Autoscale history and settings</a>, <a href="https://learn.microsoft.com/azure/azure-monitor/autoscale/autoscale-webhook-email" target="_blank" rel="noopener">Autoscale notifications</a>, <a href="https://learn.microsoft.com/azure/architecture/best-practices/auto-scaling" target="_blank" rel="noopener">Application design for autoscaling</a></div>
+        </section>
+        <section id="cost" class="section-card reveal">
+          <h2>Shared Capacity and Cost</h2>
+          <p>Dedicated App Service plans are billed for their VM instances, not separately for each app sharing them. With automatic scaling, billing is per second for each instance, including an allocated prewarmed instance. An idle app might not have a prewarmed instance allocated yet.</p>
+          <p>A per-app placement limit doesn't reduce the plan's configured capacity or billing by itself. Review the plan instance count and the <a href="app-service-plans.html#cost">East US pricing example</a> when estimating cost.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/overview-hosting-plans#cost-of-app-service-plans" target="_blank" rel="noopener">App Service plan cost</a>, <a href="https://learn.microsoft.com/azure/app-service/manage-automatic-scaling#how-do-i-get-billed-for-prewarmed-instances" target="_blank" rel="noopener">Prewarmed instance billing</a>, <a href="https://learn.microsoft.com/azure/app-service/manage-scale-per-app" target="_blank" rel="noopener">Per-app placement and billing</a></div>
+        </section>
+        <section id="next" class="section-card reveal"><h2>Next Steps</h2><p>Return to <a href="scaling-reliability.html">Scaling and Reliability</a>, or continue to the <a href="geo-replication.html">Geo-Replication</a> deep dive. The workshop labs don't configure scaling.</p></section>
+        <nav class="pager" aria-label="Workshop pagination"><a class="prev" href="scaling-up-down.html"><small>Previous</small><strong>&larr; Scale Up/Down</strong></a><a class="next" href="geo-replication.html"><small>Next</small><strong>Geo-Replication &rarr;</strong></a></nav>
+      </main>
+      <aside class="toc" aria-label="Table of contents"><h3>On This Page</h3><a href="#what-is">What Is Scale Out?</a><a href="#methods">Scale-Out Methods</a><a href="#in-action">See Each Method in Action</a><a href="#rules-based">Rules-Based Autoscale</a><a href="#automatic">Automatic Scaling</a><a href="#async">Asynchronous Scale-Out</a><a href="#operate">Operate and Observe</a><a href="#cost">Shared Capacity and Cost</a><a href="#next">Next Steps</a></aside>
+    </div>
+  </div>
+  <script type="module" src="../assets/site.js"></script>
+</body>
+</html>

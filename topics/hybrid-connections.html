@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hybrid Connections &middot; Azure App Service Workshop</title>
+  <meta name="description" content="Connect App Service to a private TCP endpoint through Azure Relay and Hybrid Connection Manager, and compare outbound networking options." />
+  <script>(function(){var t=localStorage.getItem("workshop-theme");document.documentElement.setAttribute("data-theme",(t==="light"||t==="dark")?t:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));})();</script>
+  <link rel="icon" type="image/svg+xml" href="../images/azure/10035-icon-service-App-Services.svg" />
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body data-root=".." data-active="hybrid-connections">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../index.html">Home</a><span class="sep">/</span><span>Topics</span><span class="sep">/</span><a href="networking-security.html">Networking and Security</a><span class="sep">/</span><span>Hybrid Connections</span></nav>
+    <header class="hero"><h1>Hybrid Connections</h1><p class="subtitle">Connect your App Service app to a specific TCP endpoint in another network through Azure Relay, without exposing that endpoint to the internet.</p><div class="badge-row"><span class="badge">Optional deep dive</span><span class="badge">L300</span><span class="badge">~8 min</span></div></header>
+    <div class="layout">
+      <main class="content">
+        <section id="what-is" class="section-card reveal">
+          <h2>What Are Hybrid Connections?</h2>
+          <div class="quote-card"><p>App Service Hybrid Connections provide outbound access from an app to one TCP hostname and port through Azure Relay and a Hybrid Connection Manager near the target service.</p><cite>Based on Microsoft Learn</cite></div>
+          <p>Use a Hybrid Connection when your app needs a specific service in an on-premises or other network that can make outbound connections to Azure. The target service doesn't need an internet-accessible endpoint, and the Relay path doesn't require an inbound firewall opening from Azure to the manager.</p>
+          <div class="cheat">
+            <div class="cheat-item tone-blue"><h3>One endpoint</h3><p>Each connection identifies one hostname and TCP port, not an entire network.</p></div>
+            <div class="cheat-item tone-green"><h3>No VPN required</h3><p>The app and manager connect out to Azure Relay; a virtual network or VPN isn't required for this path.</p></div>
+            <div class="cheat-item tone-orange"><h3>Outbound only</h3><p>This feature doesn't give clients a new inbound route to your app.</p></div>
+          </div>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/app-service-hybrid-connections" target="_blank" rel="noopener">Hybrid Connections in Azure App Service</a></div>
+        </section>
+        <section id="how-it-works" class="section-card reveal">
+          <h2>How It Works</h2>
+          <div class="diagram-wrap diagram-scroll diagram-scroll-compact" role="region" aria-label="Hybrid Connections architecture diagram; scroll horizontally if needed" tabindex="0"><pre class="mermaid">
+flowchart TD
+    APP[App Service app] --> PLATFORM[App Service infrastructure]
+    PLATFORM --> RELAY[Azure Relay]
+    HCM[Hybrid Connection Manager] --> RELAY
+    HCM --> TARGET[Private TCP service]
+    class APP,PLATFORM,RELAY azure
+    class HCM neutral
+    class TARGET data
+          </pre></div>
+          <p class="diagram-caption">Arrows show connection initiation: App Service and the manager connect outbound to Azure Relay on port 443. The joined TCP connection carries data both ways. Blue is Azure, gray is the manager, and teal is the private service. Scroll horizontally if needed.</p>
+          <ol>
+            <li>The app uses the configured hostname and port. A matching DNS lookup enables App Service to redirect the outbound TCP connection through the Hybrid Connection.</li>
+            <li>App Service infrastructure and the Hybrid Connection Manager each establish an outbound connection to Azure Relay over port <code>443</code>.</li>
+            <li>The manager resolves the configured hostname and connects to the target TCP port. Azure Relay joins the connections so the app and service can exchange data.</li>
+          </ol>
+          <p>Relay connections use TLS 1.2 and shared access signature (SAS) keys. The target service still needs its own authentication, authorization, and appropriate transport encryption.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/app-service-hybrid-connections" target="_blank" rel="noopener">Hybrid Connections architecture</a></div>
+        </section>
+        <section id="configuration" class="section-card reveal">
+          <h2>Choose the Endpoint and Relay</h2>
+          <div class="table-wrap"><table><thead><tr><th>Setting</th><th>What to decide</th></tr></thead><tbody>
+            <tr><td>Endpoint hostname</td><td>Use the DNS name the app looks up and the manager can resolve to the target. An IP literal can bypass the DNS lookup needed for interception.</td></tr>
+            <tr><td>Endpoint port</td><td>Choose the fixed TCP port the app uses for that service.</td></tr>
+            <tr><td>Relay namespace</td><td>Choose or create the namespace that hosts the Hybrid Connection. Microsoft recommends the app's region to reduce network latency.</td></tr>
+            <tr><td>Manager host</td><td>Choose a machine that can reach both Azure Relay and the target endpoint.</td></tr>
+          </tbody></table></div>
+          <figure class="media-panel">
+            <img src="../images/custom/hybrid-connections-create.png" alt="Example Hybrid Connection form with an endpoint hostname, TCP port, and Service Bus namespace." width="582" height="531" loading="lazy" />
+            <figcaption>Notice that the example names one endpoint host and port and selects a namespace. Image: &copy; Microsoft and contributors, <a href="https://learn.microsoft.com/azure/app-service/app-service-hybrid-connections" target="_blank" rel="noopener">Microsoft Learn</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; unchanged.</figcaption>
+          </figure>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/app-service-hybrid-connections" target="_blank" rel="noopener">Configure a Hybrid Connection</a></div>
+        </section>
+        <section id="manager" class="section-card reveal">
+          <h2>Hybrid Connection Manager</h2>
+          <p>The current Hybrid Connection Manager runs as a service on Windows or Linux. The Linux manager uses a CLI; Windows also offers a GUI on supported Windows Server versions.</p>
+          <p>Allow the manager to resolve both the target hostname and Relay namespace, reach the target TCP port, and make outbound HTTPS and WebSocket connections to Azure Relay on port <code>443</code>. If a proxy or firewall is present, verify that it permits this traffic.</p>
+          <div class="callout success"><strong>Tip:</strong> Run multiple managers on separate machines for availability. Azure Relay distributes connections across the managers configured for the same Hybrid Connection.</div>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/app-service-hybrid-connections" target="_blank" rel="noopener">Hybrid Connection Manager requirements and redundancy</a></div>
+        </section>
+        <section id="compare" class="section-card reveal">
+          <h2>Compare Network Options</h2>
+          <div class="table-wrap"><table><thead><tr><th>Feature</th><th>Direction and scope</th><th>Key requirement</th></tr></thead><tbody>
+            <tr><td>Hybrid Connections</td><td>App to one TCP host and port per connection</td><td>Azure Relay and a manager that reaches the target</td></tr>
+            <tr><td>Virtual network integration</td><td>App to resources in or through a virtual network</td><td>An integration subnet and suitable routing, DNS, and connectivity</td></tr>
+            <tr><td>App Service private endpoint</td><td>Private clients to the app</td><td>A private endpoint and client-side network and DNS access</td></tr>
+          </tbody></table></div>
+          <div class="takeaway"><h3>How to choose</h3><p>Choose Hybrid Connections for selected TCP endpoints without a VPN. Choose virtual network integration when the app needs outbound access through a virtual network; use an App Service private endpoint for inbound private access.</p></div>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/networking-features" target="_blank" rel="noopener">Networking features</a>, <a href="https://learn.microsoft.com/azure/app-service/overview-vnet-integration" target="_blank" rel="noopener">Virtual network integration</a>, <a href="https://learn.microsoft.com/azure/app-service/overview-private-endpoint" target="_blank" rel="noopener">Private endpoints</a></div>
+        </section>
+        <section id="limits" class="section-card reveal">
+          <h2>Limits and Cost</h2>
+          <p>Hybrid Connections are available in Basic, Standard, Premium, and Isolated App Service plans. The limit's scope depends on the tier:</p>
+          <div class="table-wrap"><table><thead><tr><th>App Service plan</th><th>Hybrid Connection limit</th></tr></thead><tbody>
+            <tr><td>Basic</td><td>5 per plan</td></tr>
+            <tr><td>Standard</td><td>25 per plan</td></tr>
+            <tr><td>Premium v1&ndash;v4</td><td>220 per app</td></tr>
+            <tr><td>IsolatedV2</td><td>220 per app</td></tr>
+          </tbody></table></div>
+          <p>Azure Relay also charges for listeners. Check the current pricing and account for each manager listening on each Hybrid Connection. Limits verified against Microsoft Learn on <time datetime="2026-12-04">December 4, 2026</time>.</p>
+          <div class="callout warning"><strong>Important:</strong> Hybrid Connections don't support UDP, drive mounts, or services that require dynamic TCP ports such as passive FTP. They can't domain-join an App Service worker; LDAP can require unsupported UDP. Windows custom containers aren't supported.</div>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/app-service-hybrid-connections" target="_blank" rel="noopener">Plan limits, pricing, and limitations</a></div>
+        </section>
+        <section id="security-troubleshooting" class="section-card reveal">
+          <h2>Security and Troubleshooting</h2>
+          <div class="cheat">
+            <div class="cheat-item tone-red"><h3>Protect Relay access</h3><p>Limit who can retrieve Relay keys: a principal with the Hybrid Connection <code>listKeys</code> permission can add that connection to another app. Don't share gateway connection strings.</p></div>
+            <div class="cheat-item tone-orange"><h3>Interpret Connected</h3><p><strong>Connected</strong> means at least one configured manager can reach Azure. It doesn't prove that the manager can reach the target or that the app can authenticate.</p></div>
+            <div class="cheat-item tone-blue"><h3>Trace the endpoint</h3><p>Check the app's hostname and port, DNS resolution on the manager, outbound Relay access, and the manager-to-target firewall path. For Linux apps, don't use <code>localhost</code> as the endpoint host.</p></div>
+          </div>
+          <p>A Kudu <code>tcpping</code> to the configured host and port doesn't verify the complete Hybrid Connection path. Test the target from the manager host and verify the actual application protocol.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/app-service-hybrid-connections" target="_blank" rel="noopener">Secure and troubleshoot Hybrid Connections</a></div>
+        </section>
+        <section id="next" class="section-card reveal"><h2>Next Steps</h2><p>Review <a href="networking-security.html">Networking and Security</a>, then continue with <a href="cdn.html">CDN</a> and <a href="scaling-reliability.html">Scaling and Reliability</a>. The workshop labs don't configure a Hybrid Connection.</p></section>
+        <nav class="pager" aria-label="Workshop pagination"><a class="prev" href="networking-security.html"><small>Previous</small><strong>&larr; Networking and Security</strong></a><a class="next" href="cdn.html"><small>Next</small><strong>CDN &rarr;</strong></a></nav>
+      </main>
+      <aside class="toc" aria-label="Table of contents"><h3>On This Page</h3><a href="#what-is">What Are Hybrid Connections?</a><a href="#how-it-works">How It Works</a><a href="#configuration">Endpoint and Relay</a><a href="#manager">Hybrid Connection Manager</a><a href="#compare">Compare Network Options</a><a href="#limits">Limits and Cost</a><a href="#security-troubleshooting">Security and Troubleshooting</a><a href="#next">Next Steps</a></aside>
+    </div>
+  </div>
+  <script type="module" src="../assets/site.js"></script>
+</body>
+</html>

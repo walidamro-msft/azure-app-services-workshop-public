@@ -31,6 +31,7 @@ flowchart LR
           </pre></div>
           <p class="diagram-caption">A private endpoint handles inbound traffic; VNet integration provides outbound connectivity.</p>
           <p>Use a private endpoint when clients must reach the app privately. Use virtual network integration when the app needs outbound access to resources through a virtual network; integration does not make inbound access private.</p>
+          <p>For a specific outbound TCP endpoint, explore the optional <a href="hybrid-connections.html">Hybrid Connections</a> deep dive. For edge delivery and caching, see the optional <a href="cdn.html">CDN</a> deep dive.</p>
           <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/overview-private-endpoint" target="_blank" rel="noopener">Private endpoints</a>, <a href="https://learn.microsoft.com/azure/app-service/overview-vnet-integration" target="_blank" rel="noopener">Virtual network integration</a></div>
         </section>
         <section id="controls" class="section-card reveal">
@@ -54,8 +55,8 @@ flowchart LR
           <div class="callout warning"><strong>Important:</strong> The workshop's demonstration app and vault use public endpoints for simplicity. They are not a production network design.</div>
           <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/networking-features" target="_blank" rel="noopener">Choose networking features</a></div>
         </section>
-        <section id="next" class="section-card reveal"><h2>Next Steps</h2><p>Continue with <a href="scaling-reliability.html">Scaling and Reliability</a>. Review the identity and vault exercise in <a href="../labs/lab04-managed-identity.html">Lab 04</a>.</p></section>
-        <nav class="pager" aria-label="Workshop pagination"><a class="prev" href="configuration-identity.html"><small>Previous</small><strong>&larr; Configuration and Identity</strong></a><a class="next" href="scaling-reliability.html"><small>Next</small><strong>Scaling and Reliability &rarr;</strong></a></nav>
+        <section id="next" class="section-card reveal"><h2>Next Steps</h2><p>Explore <a href="hybrid-connections.html">Hybrid Connections</a> and <a href="cdn.html">CDN</a>, then continue with <a href="scaling-reliability.html">Scaling and Reliability</a>. Review the identity and vault exercise in <a href="../labs/lab04-managed-identity.html">Lab 04</a>.</p></section>
+        <nav class="pager" aria-label="Workshop pagination"><a class="prev" href="configuration-identity.html"><small>Previous</small><strong>&larr; Configuration and Identity</strong></a><a class="next" href="hybrid-connections.html"><small>Next</small><strong>Hybrid Connections &rarr;</strong></a></nav>
       </main>
       <aside class="toc" aria-label="Table of contents"><h3>On This Page</h3><a href="#directions">Inbound and Outbound</a><a href="#controls">Layer the Controls</a><a href="#decision">What to Inspect</a><a href="#next">Next Steps</a></aside>
     </div>

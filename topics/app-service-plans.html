@@ -48,23 +48,113 @@ flowchart LR
           <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/overview-hosting-plans" target="_blank" rel="noopener">Plan tiers</a>, <a href="https://learn.microsoft.com/azure/app-service/deploy-staging-slots" target="_blank" rel="noopener">deployment slot requirements</a></div>
         </section>
         <section id="cost" class="section-card reveal">
-          <h2>Pricing and Cost Estimate</h2>
-          <p>For dedicated tiers, estimate plan compute from the number of instances and the time they run. Apps and slots sharing the plan use that capacity rather than each receiving a separate dedicated worker.</p>
-          <div class="formula">Estimated plan compute = instance rate &times; instance count &times; billed duration</div>
-          <h3>East US Example</h3>
-          <p>As an illustration, the Azure Retail Prices API listed a <strong>Linux Standard S1</strong> consumption rate of <strong>USD $0.095 per instance-hour</strong> in East US on <time datetime="2026-12-03">2026-12-03</time>. The table assumes that rate for the entire duration, with no discounts or reservations.</p>
-          <div class="table-wrap"><table><thead><tr><th>Instances</th><th>Duration</th><th>Estimated plan compute</th></tr></thead><tbody>
-            <tr><td>1</td><td>4 hours</td><td>$0.38</td></tr>
-            <tr><td>1</td><td>730 hours (illustrative month)</td><td>$69.35</td></tr>
-            <tr><td>2</td><td>730 hours each</td><td>$138.70</td></tr>
+          <h2>Monthly Pricing by SKU</h2>
+          <p>Dedicated plans are billed per instance for the time the instances run. Apps and slots sharing the plan use that capacity rather than each receiving a separate dedicated worker. The monthly figures below use 730 hours, the average month length used by the Azure pricing calculator.</p>
+          <div class="formula">Monthly plan compute = hourly instance rate &times; 730 hours &times; instance count</div>
+          <p>All prices are pay-as-you-go retail list prices in <strong>USD</strong> for <strong>East US</strong>, one instance, from the Azure Retail Prices API on <time datetime="2026-12-04">2026-12-04</time>. They exclude taxes, discounts, and other services.</p>
+          <h3>Multitenant Tiers</h3>
+          <div class="table-wrap"><table><thead><tr><th>Tier</th><th>SKU</th><th>Linux per month</th><th>Windows per month</th></tr></thead><tbody>
+            <tr><td>Free</td><td>F1</td><td>$0</td><td>$0</td></tr>
+            <tr><td>Shared</td><td>D1</td><td>&mdash;</td><td>$9.49</td></tr>
+            <tr><td rowspan="3">Basic</td><td>B1</td><td>$12.41</td><td>$54.75</td></tr>
+            <tr><td>B2</td><td>$24.82</td><td>$109.50</td></tr>
+            <tr><td>B3</td><td>$48.91</td><td>$219.00</td></tr>
+            <tr><td rowspan="3">Standard</td><td>S1</td><td>$69.35</td><td>$73.00</td></tr>
+            <tr><td>S2</td><td>$138.70</td><td>$146.00</td></tr>
+            <tr><td>S3</td><td>$277.40</td><td>$292.00</td></tr>
+            <tr><td rowspan="9">Premium v3</td><td>P0v3</td><td>$56.58</td><td>$114.97</td></tr>
+            <tr><td>P1v3</td><td>$113.15</td><td>$229.95</td></tr>
+            <tr><td>P2v3</td><td>$226.30</td><td>$459.90</td></tr>
+            <tr><td>P3v3</td><td>$452.60</td><td>$919.80</td></tr>
+            <tr><td>P1mv3 (memory optimized)</td><td>$135.78</td><td>$252.58</td></tr>
+            <tr><td>P2mv3 (memory optimized)</td><td>$271.56</td><td>$505.16</td></tr>
+            <tr><td>P3mv3 (memory optimized)</td><td>$543.12</td><td>$1,010.32</td></tr>
+            <tr><td>P4mv3 (memory optimized)</td><td>$1,086.24</td><td>$2,020.64</td></tr>
+            <tr><td>P5mv3 (memory optimized)</td><td>$2,172.48</td><td>$4,041.28</td></tr>
+            <tr><td rowspan="9">Premium v4</td><td>P0v4</td><td>$53.29</td><td>$86.87</td></tr>
+            <tr><td>P1v4</td><td>$106.58</td><td>$173.74</td></tr>
+            <tr><td>P2v4</td><td>$213.16</td><td>$347.48</td></tr>
+            <tr><td>P3v4</td><td>$426.32</td><td>$694.96</td></tr>
+            <tr><td>P1mv4 (memory optimized)</td><td>$135.78</td><td>$202.94</td></tr>
+            <tr><td>P2mv4 (memory optimized)</td><td>$270.83</td><td>$405.88</td></tr>
+            <tr><td>P3mv4 (memory optimized)</td><td>$542.39</td><td>$811.03</td></tr>
+            <tr><td>P4mv4 (memory optimized)</td><td>$1,084.78</td><td>$1,622.06</td></tr>
+            <tr><td>P5mv4 (memory optimized)</td><td>$2,168.83</td><td>$3,244.12</td></tr>
           </tbody></table></div>
-          <p>This is not a quote or a Managed Instance estimate. Add applicable monitoring, networking, Key Vault, and other service charges; taxes and your agreement can change the total. SKU availability and actual usage vary. Select your region, operating system, and agreement in the pricing calculator before provisioning.</p>
-          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/overview-hosting-plans" target="_blank" rel="noopener">How plans are billed</a>, <a href="https://learn.microsoft.com/rest/api/cost-management/retail-prices/azure-retail-prices" target="_blank" rel="noopener">Retail Prices API</a>, <a href="https://prices.azure.com/api/retail/prices?%24filter=armRegionName%20eq%20%27eastus%27%20and%20serviceName%20eq%20%27Azure%20App%20Service%27%20and%20skuName%20eq%20%27S1%27%20and%20priceType%20eq%20%27Consumption%27" target="_blank" rel="noopener">East US S1 retail meters</a>, <a href="https://azure.microsoft.com/pricing/details/app-service/linux/" target="_blank" rel="noopener">App Service on Linux pricing</a>, <a href="https://azure.microsoft.com/pricing/calculator/" target="_blank" rel="noopener">Azure pricing calculator</a></div>
+          <p>Free and Shared tiers run on shared infrastructure and don't support scale out; Linux has no Shared tier.</p>
+          <h3>Isolated Tiers (App Service Environment v3)</h3>
+          <p>Isolated v2 and Isolated v4 plans run only inside an App Service Environment v3, a single-tenant deployment in your virtual network. Isolated v4 uses the same hardware generation as Premium v4 and is available in select regions.</p>
+          <div class="table-wrap"><table><thead><tr><th>Tier</th><th>SKU</th><th>Linux per month</th><th>Windows per month</th></tr></thead><tbody>
+            <tr><td rowspan="11">Isolated v2</td><td>I1v2</td><td>$281.78</td><td>$399.31</td></tr>
+            <tr><td>I2v2</td><td>$563.56</td><td>$798.62</td></tr>
+            <tr><td>I3v2</td><td>$1,127.12</td><td>$1,597.24</td></tr>
+            <tr><td>I4v2</td><td>$2,254.24</td><td>$3,194.48</td></tr>
+            <tr><td>I5v2</td><td>$4,508.48</td><td>$6,388.96</td></tr>
+            <tr><td>I6v2</td><td>$9,016.96</td><td>$12,777.92</td></tr>
+            <tr><td>I1mv2 (memory optimized)</td><td>$339.45</td><td>$456.98</td></tr>
+            <tr><td>I2mv2 (memory optimized)</td><td>$678.17</td><td>$913.23</td></tr>
+            <tr><td>I3mv2 (memory optimized)</td><td>$1,356.34</td><td>$1,826.46</td></tr>
+            <tr><td>I4mv2 (memory optimized)</td><td>$2,713.41</td><td>$3,653.65</td></tr>
+            <tr><td>I5mv2 (memory optimized)</td><td>$5,426.82</td><td>$7,307.30</td></tr>
+            <tr><td rowspan="11">Isolated v4</td><td>I1v4</td><td>$309.96</td><td>$427.49</td></tr>
+            <tr><td>I2v4</td><td>$619.92</td><td>$854.98</td></tr>
+            <tr><td>I3v4</td><td>$1,239.83</td><td>$1,709.95</td></tr>
+            <tr><td>I4v4</td><td>$2,479.66</td><td>$3,419.90</td></tr>
+            <tr><td>I5v4</td><td>$4,959.33</td><td>$6,839.81</td></tr>
+            <tr><td>I6v4</td><td>$9,918.66</td><td>$13,679.62</td></tr>
+            <tr><td>I1mv4 (memory optimized)</td><td>$373.40</td><td>$490.93</td></tr>
+            <tr><td>I2mv4 (memory optimized)</td><td>$745.99</td><td>$981.05</td></tr>
+            <tr><td>I3mv4 (memory optimized)</td><td>$1,491.97</td><td>$1,962.09</td></tr>
+            <tr><td>I4mv4 (memory optimized)</td><td>$2,984.75</td><td>$3,924.99</td></tr>
+            <tr><td>I5mv4 (memory optimized)</td><td>$5,969.50</td><td>$7,849.98</td></tr>
+          </tbody></table></div>
+          <p>Windows containers don't support Isolated SKUs of size 4 and larger, or the memory-optimized Isolated SKUs, in some regions. Check SKU availability for your region and OS before you plan capacity.</p>
+          <div class="cheat">
+            <div class="cheat-item tone-orange"><h3>Empty environment charge</h3><p>An App Service Environment v3 with no instances is charged as one Windows I1v2 instance: about <strong>$399.31 per month</strong> in East US. The charge stops once instances are deployed.</p></div>
+            <div class="cheat-item tone-green"><h3>Zone redundancy</h3><p>A zone-redundant App Service Environment v3 has no added charge; you pay for the instances you run.</p></div>
+            <div class="cheat-item tone-purple"><h3>Dedicated hosts</h3><p>A dedicated-host deployment charges for two hosts at creation, then a specialized Isolated v2 rate per vCore as you scale.</p></div>
+          </div>
+          <h3>Worked Example</h3>
+          <p>Two Linux S1 instances run all month: $0.095 &times; 730 &times; 2 = <strong>$138.70</strong>. The same plan used for the four-hour workshop costs about $0.38 per instance. Add monitoring, networking, Key Vault, and other service charges to estimate the full workload.</p>
+          <div class="callout warning"><strong>Important:</strong> These figures are illustrations, not quotes. Prices change, and your agreement, currency, and region affect the total. Confirm in the pricing calculator before provisioning. Managed Instance plans are priced separately.</div>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/overview-hosting-plans" target="_blank" rel="noopener">How plans are billed</a>, <a href="https://learn.microsoft.com/azure/app-service/environment/overview#pricing" target="_blank" rel="noopener">App Service Environment pricing</a>, <a href="https://learn.microsoft.com/azure/app-service/environment/app-service-configure-isolated-v4-tier" target="_blank" rel="noopener">Isolated v4 tier</a>, <a href="https://learn.microsoft.com/rest/api/cost-management/retail-prices/azure-retail-prices" target="_blank" rel="noopener">Retail Prices API</a>, <a href="https://azure.microsoft.com/pricing/details/app-service/linux/" target="_blank" rel="noopener">Linux pricing</a>, <a href="https://azure.microsoft.com/pricing/details/app-service/windows/" target="_blank" rel="noopener">Windows pricing</a>, <a href="https://azure.microsoft.com/pricing/calculator/" target="_blank" rel="noopener">Azure pricing calculator</a></div>
+        </section>
+        <section id="discounts" class="section-card reveal">
+          <h2>Savings Plans and Reserved Instances</h2>
+          <p>Pay-as-you-go rates suit short-lived or unpredictable capacity. For steady production workloads, commit to a one-year or three-year term to lower the effective rate. Both options are billing benefits only; they don't change how your plans run.</p>
+          <div class="cheat">
+            <div class="cheat-item tone-blue"><h3>Azure savings plan for compute</h3><p>Commit to a fixed hourly spend, in dollars, for one or three years. Each hour, the discount applies automatically to eligible usage across services and regions, starting with the highest discount. Usage above the commitment is billed at pay-as-you-go rates; unused commitment for an hour doesn't roll over.</p></div>
+            <div class="cheat-item tone-green"><h3>Reserved instances</h3><p>Commit to a specific Premium v3 or later, or Isolated v2 or later, instance size in one region for one or three years. The discount applies automatically to matching running instances within the reservation scope. Reservations usually give the deepest discount when usage is stable.</p></div>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th></th><th>Savings plan</th><th>Reserved instance</th></tr></thead><tbody>
+            <tr><td>You commit to</td><td>An hourly spend amount</td><td>A SKU, region, and quantity</td></tr>
+            <tr><td>Flexibility</td><td>Any eligible compute service, SKU, or region</td><td>Matching SKU and region only</td></tr>
+            <tr><td>Discount depth</td><td>Lower than a reservation for the same term</td><td>Highest for stable usage</td></tr>
+            <tr><td>Who can buy</td><td>Enterprise Agreement, Microsoft Customer Agreement, or Microsoft Partner Agreement</td><td>Also available to pay-as-you-go subscriptions</td></tr>
+            <tr><td>Payment</td><td>Up front or monthly; same total</td><td>Up front or monthly</td></tr>
+            <tr><td>Cancellation</td><td>Can't be canceled or refunded</td><td>Subject to reservation exchange and refund policies</td></tr>
+          </tbody></table></div>
+          <h3>East US Effective Monthly Rates</h3>
+          <p>The retail price list shows savings plan and reservation rates for Premium v3, Premium v4, Isolated v2, and Isolated v4. The table converts each rate to a monthly cost for one instance, with the saving compared with pay-as-you-go in parentheses.</p>
+          <div class="table-wrap"><table><thead><tr><th>SKU</th><th>Pay-as-you-go</th><th>1-year savings plan</th><th>3-year savings plan</th><th>1-year reserved</th><th>3-year reserved</th></tr></thead><tbody>
+            <tr><td>Linux P1v3</td><td>$113.15</td><td>$84.86 (25%)</td><td>$62.23 (45%)</td><td>$73.75 (35%)</td><td>$51.08 (55%)</td></tr>
+            <tr><td>Windows P1v3</td><td>$229.95</td><td>$201.67 (12%)</td><td>$179.04 (22%)</td><td>$173.00 (25%)</td><td>$140.92 (39%)</td></tr>
+            <tr><td>Linux P1v4</td><td>$106.58</td><td>$73.54 (31%)</td><td>$49.03 (54%)</td><td>$62.92 (41%)</td><td>$40.50 (62%)</td></tr>
+            <tr><td>Windows P1v4</td><td>$173.74</td><td>$140.73 (19%)</td><td>$116.41 (33%)</td><td>$130.08 (25%)</td><td>$107.67 (38%)</td></tr>
+            <tr><td>Linux I1v2</td><td>$281.78</td><td>$211.33 (25%)</td><td>$154.98 (45%)</td><td>$183.25 (35%)</td><td>$127.00 (55%)</td></tr>
+            <tr><td>Windows I1v2</td><td>$399.31</td><td>$315.45 (21%)</td><td>$247.57 (38%)</td><td>$283.25 (29%)</td><td>$216.83 (46%)</td></tr>
+            <tr><td>Linux I1v4</td><td>$309.96</td><td>$232.47 (25%)</td><td>$170.48 (45%)</td><td>$201.50 (35%)</td><td>$139.47 (55%)</td></tr>
+            <tr><td>Windows I1v4</td><td>$427.49</td><td>$337.72 (21%)</td><td>$265.04 (38%)</td><td>$319.00 (25%)</td><td>$257.00 (40%)</td></tr>
+          </tbody></table></div>
+          <p>Reservation rates are the term price divided by 12 or 36 months. Discount percentages vary by operating system, SKU, and term, so compare the SKUs you plan to run.</p>
+          <div class="callout"><strong>How to choose:</strong> Cover your steady baseline instances with reservations, and use a savings plan for compute that changes SKU, region, or service over the term. Leave burst capacity from autoscale on pay-as-you-go. Azure Advisor and the purchase experience in the portal recommend quantities based on your usage.</div>
+          <p>Prices verified against the Azure Retail Prices API and Microsoft Learn on <time datetime="2026-12-04">December 4, 2026</time>.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/cost-management-billing/savings-plan/savings-plan-overview" target="_blank" rel="noopener">What are savings plans?</a>, <a href="https://learn.microsoft.com/azure/cost-management-billing/savings-plan/decide-between-savings-plan-reservation" target="_blank" rel="noopener">Decide between a savings plan and a reservation</a>, <a href="https://learn.microsoft.com/azure/cost-management-billing/reservations/prepay-app-service" target="_blank" rel="noopener">App Service reserved capacity</a></div>
         </section>
         <section id="next" class="section-card reveal"><h2>Next Steps</h2><p>Compare <a href="hosting-isolation.html">Hosting and Isolation</a> and then select a slot-capable plan in <a href="../labs/lab01-create-app.html">Lab 01</a>.</p></section>
         <nav class="pager" aria-label="Workshop pagination"><a class="prev" href="overview.html"><small>Previous</small><strong>&larr; Overview</strong></a><a class="next" href="hosting-isolation.html"><small>Next</small><strong>Hosting and Isolation &rarr;</strong></a></nav>
       </main>
-      <aside class="toc" aria-label="Table of contents"><h3>On This Page</h3><a href="#what-is">What Is a Plan?</a><a href="#how-it-works">How It Works</a><a href="#compare">Compare the Options</a><a href="#cost">Pricing and Cost Estimate</a><a href="#next">Next Steps</a></aside>
+      <aside class="toc" aria-label="Table of contents"><h3>On This Page</h3><a href="#what-is">What Is a Plan?</a><a href="#how-it-works">How It Works</a><a href="#compare">Compare the Options</a><a href="#cost">Monthly Pricing by SKU</a><a href="#discounts">Savings Plans and Reservations</a><a href="#next">Next Steps</a></aside>
     </div>
   </div>
   <script type="module" src="../assets/site.js"></script>

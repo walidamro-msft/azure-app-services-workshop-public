@@ -28,12 +28,12 @@ flowchart LR
     class CHOICE,CHECK neutral
     class UP,OUT warning
           </pre></div>
-          <p class="diagram-caption">Scale up changes the size of every worker; scale out changes how many workers run.</p>
+          <p class="diagram-caption">Scale up changes the plan's tier or worker size; scale out changes how many workers run.</p>
           <div class="cheat">
-            <div class="cheat-item tone-blue"><h3>Vertical (scale up)</h3><p>Change the plan's pricing tier to get more CPU, memory, or disk per instance, or features such as slots, autoscale, and zone redundancy.</p></div>
+            <div class="cheat-item tone-blue"><h3>Vertical (up/down)</h3><p>Change the plan's tier or worker size to adjust resources or features such as slots, autoscale, and zone redundancy.</p></div>
             <div class="cheat-item tone-orange"><h3>Horizontal (scale out)</h3><p>Change the number of VM instances that run the plan's apps. Use it to absorb traffic changes.</p></div>
           </div>
-          <p>Both operations apply to the <a href="app-service-plans.html">App Service plan</a>, so they affect every app in that plan. Neither requires a code change or redeployment.</p>
+          <p>Both operations change the shared compute of the <a href="app-service-plans.html">App Service plan</a> and can affect its apps. Per-app settings can limit placement. Neither operation requires a code change or redeployment.</p>
         </section>
         <section id="vertical" class="section-card reveal">
           <h2>Vertical Scaling (Scale Up)</h2>
@@ -56,7 +56,7 @@ flowchart TD
     class RESTART warning
     class FEAT success
           </pre></div>
-          <p class="diagram-caption">The instance count stays the same; every instance gets more CPU, memory, and disk.</p>
+          <p class="diagram-caption">The instance count stays the same in this example; changing the tier or size adjusts worker resources and available features.</p>
           <div class="legend"><div class="legend-item"><span class="swatch tone-gray"></span>Original instance size</div><div class="legend-item"><span class="swatch tone-blue"></span>Larger instance size</div><div class="legend-item"><span class="swatch tone-orange"></span>Side effect to plan for</div><div class="legend-item"><span class="swatch tone-green"></span>Benefit gained</div></div>
           <ul>
             <li><strong>Use it to unlock capacity or features:</strong> more memory for a large in-process cache, a tier that supports deployment slots or autoscale, or a Premium v2&ndash;v4 tier for zone redundancy.</li>
@@ -64,6 +64,7 @@ flowchart TD
             <li><strong>Scale dependencies separately:</strong> a larger plan does not scale Azure SQL Database, Azure Storage, or other resources the app calls.</li>
           </ul>
           <div class="callout warning"><strong>Important:</strong> Do not use scale up or scale down as an autoscaling mechanism. The restart it can trigger is a transient fault for your users.</div>
+          <p>Explore <a href="scaling-up-down.html">Scale Up/Down</a> for target-tier checks, network headroom, and cost considerations.</p>
           <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/manage-scale-up" target="_blank" rel="noopener">Scale up an app in App Service</a>, <a href="https://learn.microsoft.com/azure/reliability/reliability-app-service#resilience-to-transient-faults" target="_blank" rel="noopener">Resilience to transient faults</a></div>
         </section>
         <section id="horizontal" class="section-card reveal">
@@ -89,24 +90,8 @@ flowchart LR
           </pre></div>
           <p class="diagram-caption">Instance size stays the same; the load balancer spreads requests across more instances that share external state.</p>
           <div class="legend"><div class="legend-item"><span class="swatch tone-blue"></span>Existing instances</div><div class="legend-item"><span class="swatch tone-green"></span>Instances added by scale-out</div><div class="legend-item"><span class="swatch tone-orange"></span>Scaling trigger and engine</div><div class="legend-item"><span class="swatch tone-teal"></span>Shared state store</div></div>
-          <div class="table-wrap"><table>
-            <thead><tr><th>Capability</th><th>Manual</th><th>Autoscale</th><th>Automatic scaling</th></tr></thead>
-            <tbody>
-              <tr><td>Available tiers</td><td>Basic and up</td><td>Standard and up</td><td>Premium v2&ndash;v4</td></tr>
-              <tr><td>Scaling trigger</td><td>You set the count</td><td>Metric rules and schedules</td><td>Incoming HTTP traffic</td></tr>
-              <tr><td>Scope</td><td>Plan</td><td>Plan</td><td>Plan, with per-app limits</td></tr>
-              <tr><td>Always-ready and prewarmed instances</td><td>No</td><td>No</td><td>Yes</td></tr>
-              <tr><td>ARR affinity</td><td>On by default</td><td>On unless disabled</td><td>Disable manually</td></tr>
-            </tbody>
-          </table></div>
-          <ul>
-            <li><strong>Enable only one method</strong> per plan. Use autoscale for CPU, memory, queue-length, custom-metric, or schedule-based scaling. Use automatic scaling when HTTP traffic should drive the decision without rules.</li>
-            <li><strong>Every app runs on every instance by default.</strong> Use per-app scaling or the automatic-scaling per-app maximum when one app in a shared plan needs a different instance count.</li>
-            <li><strong>Design for statelessness.</strong> Keep session state in an external store so that any instance can serve any request, and disable ARR affinity when the app does not need sticky sessions.</li>
-            <li><strong>Protect downstream services.</strong> Set a maximum instance count so that scale-out does not exhaust database connections or throughput.</li>
-          </ul>
-          <div class="callout"><strong>Note:</strong> Automatic scaling does not apply to deployment slot traffic. You are billed per second for every instance, including prewarmed instances.</div>
-          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/azure-monitor/autoscale/autoscale-overview" target="_blank" rel="noopener">Azure Monitor autoscale</a>, <a href="https://learn.microsoft.com/azure/app-service/manage-automatic-scaling" target="_blank" rel="noopener">App Service automatic scaling</a>, <a href="https://learn.microsoft.com/azure/app-service/manage-scale-per-app" target="_blank" rel="noopener">Per-app scaling</a></div>
+          <p>Manual scaling, Azure Monitor autoscale, and App Service automatic scaling use different triggers. Explore their controls, costs, and the asynchronous scale-out preview in <a href="scaling-out.html">Scale Out/In</a>.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/manage-scale-up" target="_blank" rel="noopener">Scale-out instance limits</a></div>
         </section>
         <section id="health" class="section-card reveal">
           <h2>Health Checks</h2>
@@ -211,8 +196,8 @@ flowchart LR
           <p>Each control covers a larger failure scope at a higher cost. Choose from your RTO and RPO targets, and test regional failover for the app and every dependency.</p>
           <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/reliability/reliability-app-service" target="_blank" rel="noopener">Reliability in App Service</a></div>
         </section>
-        <section id="next" class="section-card reveal"><h2>Next Steps</h2><p>Continue with the <a href="geo-replication.html">Geo-Replication</a> deep dive, then <a href="monitoring.html">Monitoring</a>. Inspect the sample endpoint in <a href="../labs/lab02-deploy-configure.html">Lab 02</a>.</p></section>
-        <nav class="pager" aria-label="Workshop pagination"><a class="prev" href="networking-security.html"><small>Previous</small><strong>&larr; Networking and Security</strong></a><a class="next" href="geo-replication.html"><small>Next</small><strong>Geo-Replication &rarr;</strong></a></nav>
+        <section id="next" class="section-card reveal"><h2>Next Steps</h2><p>Explore <a href="scaling-up-down.html">Scale Up/Down</a>, <a href="scaling-out.html">Scale Out/In</a>, and <a href="geo-replication.html">Geo-Replication</a>, then continue with <a href="monitoring.html">Monitoring</a>. Inspect the sample endpoint in <a href="../labs/lab02-deploy-configure.html">Lab 02</a>.</p></section>
+        <nav class="pager" aria-label="Workshop pagination"><a class="prev" href="cdn.html"><small>Previous</small><strong>&larr; CDN</strong></a><a class="next" href="scaling-up-down.html"><small>Next</small><strong>Scale Up/Down &rarr;</strong></a></nav>
       </main>
       <aside class="toc" aria-label="Table of contents"><h3>On This Page</h3><a href="#scaling">Scaling Dimensions</a><a href="#vertical">Vertical Scaling</a><a href="#horizontal">Horizontal Scaling</a><a href="#health">Health Checks</a><a href="#zone-redundancy">Zone Redundancy</a><a href="#multi-region">Multi-Region</a><a href="#reliability">Failure Scope</a><a href="#next">Next Steps</a></aside>
     </div>

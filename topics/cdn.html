@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CDN and Azure Front Door &middot; Azure App Service Workshop</title>
+  <meta name="description" content="Use Azure Front Door as a CDN for App Service, with safe caching, origin protection, monitoring, and cost considerations." />
+  <script>(function(){var t=localStorage.getItem("workshop-theme");document.documentElement.setAttribute("data-theme",(t==="light"||t==="dark")?t:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));})();</script>
+  <link rel="icon" type="image/svg+xml" href="../images/azure/10035-icon-service-App-Services.svg" />
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body data-root=".." data-active="cdn">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../index.html">Home</a><span class="sep">/</span><span>Topics</span><span class="sep">/</span><a href="networking-security.html">Networking and Security</a><span class="sep">/</span><span>CDN</span></nav>
+    <header class="hero"><h1>CDN and Azure Front Door</h1><p class="subtitle">Deliver cacheable App Service content closer to users while protecting your origin and controlling freshness.</p><div class="badge-row"><span class="badge">Optional deep dive</span><span class="badge">L300</span><span class="badge">~10 min</span></div></header>
+    <div class="layout">
+      <main class="content">
+        <section id="what-is" class="section-card reveal">
+          <h2>What Is a CDN?</h2>
+          <div class="quote-card"><p>A content delivery network (CDN) uses distributed edge locations to deliver web content closer to users. Azure Front Door combines this delivery network with routing, caching, and security capabilities.</p><cite>Based on Microsoft Learn</cite></div>
+          <div class="cheat">
+            <div class="cheat-item tone-blue"><h3>Serve near users</h3><p>Front Door accepts requests at an edge location and can deliver cached static assets without contacting your App Service app.</p></div>
+            <div class="cheat-item tone-green"><h3>Reduce origin work</h3><p>Cache eligible, shared content such as images, CSS, and JavaScript to reduce repeated requests to the app.</p></div>
+            <div class="cheat-item tone-orange"><h3>Route dynamic traffic</h3><p>Front Door can route dynamic requests to the origin without caching personalized responses.</p></div>
+          </div>
+          <div class="callout warning"><strong>Important:</strong> The supplied App Service CDN tutorial uses Azure CDN Standard from Microsoft (classic), which is scheduled to retire on September 30, 2027. New profiles, new domain onboarding, and managed certificates are no longer supported for that tier. Use Azure Front Door Standard or Premium for new deployments; don't follow the tutorial's classic profile-creation steps. Verified on <time datetime="2026-12-04">December 4, 2026</time>.</div>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/frontdoor/front-door-overview" target="_blank" rel="noopener">Azure Front Door overview</a>, <a href="https://learn.microsoft.com/azure/cdn/cdn-add-to-web-app" target="_blank" rel="noopener">Classic CDN and App Service tutorial</a>, <a href="https://learn.microsoft.com/azure/frontdoor/front-door-cdn-comparison" target="_blank" rel="noopener">Service comparison and retirement</a></div>
+        </section>
+        <section id="how-it-works" class="section-card reveal">
+          <h2>How It Works</h2>
+          <div class="diagram-wrap diagram-scroll diagram-scroll-compact" role="region" aria-label="Azure Front Door cache flow; scroll horizontally if needed" tabindex="0"><pre class="mermaid">
+flowchart LR
+    USER[User] --> EDGE[Front Door edge]
+    EDGE --> CHECK{Fresh cache?}
+    CHECK -->|Hit| RETURN[Return response]
+    CHECK -->|Miss| ORIGIN[App Service origin]
+    ORIGIN --> ELIGIBLE[Cache if eligible]
+    ELIGIBLE --> RETURN
+    class USER external
+    class EDGE,ORIGIN azure
+    class CHECK,ELIGIBLE neutral
+    class RETURN success
+          </pre></div>
+          <p class="diagram-caption">For a cacheable request, a hit can avoid a trip to App Service; a miss goes to the origin. Blue is Azure, gray is the cache decision, green is the response, and the dashed node is the user. Scroll horizontally if needed.</p>
+          <ol>
+            <li>A user requests a URL through a Front Door endpoint or custom domain. The matching route determines the origin group and caching settings.</li>
+            <li>If an eligible response is available in cache, Front Door can return it without contacting the app. Otherwise, it requests the content from an origin.</li>
+            <li>Front Door can cache an eligible origin response for subsequent requests. Each edge location manages its own cache, so requests can still reach your app.</li>
+          </ol>
+          <p>This is the normal flow; Front Door can sometimes serve expired content when an origin has errors. Caching is not a substitute for an origin recovery plan.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/frontdoor/front-door-caching" target="_blank" rel="noopener">Caching with Front Door</a>, <a href="https://learn.microsoft.com/azure/frontdoor/origin" target="_blank" rel="noopener">Origins and origin groups</a></div>
+        </section>
+        <section id="configuration" class="section-card reveal">
+          <h2>Key Configuration Terms</h2>
+          <div class="table-wrap"><table><thead><tr><th>Term</th><th>Role</th></tr></thead><tbody>
+            <tr><td>Profile</td><td>Groups Front Door configuration and selects the Standard or Premium tier.</td></tr>
+            <tr><td>Endpoint</td><td>Provides a Front Door hostname for requests; a route can also use a custom domain.</td></tr>
+            <tr><td>Route</td><td>Matches domains and paths to an origin group and controls whether caching is enabled.</td></tr>
+            <tr><td>Origin group</td><td>Groups one or more origins and defines health-probe and load-balancing settings.</td></tr>
+            <tr><td>Origin</td><td>The application deployment that returns content, such as an App Service web app.</td></tr>
+          </tbody></table></div>
+          <p>Check that the origin hostname, origin host header, and TLS certificate match the hostnames expected by your app. Front Door must be able to reach the origin and its health-probe path.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/frontdoor/create-front-door-portal" target="_blank" rel="noopener">Front Door quickstart with App Service origins</a>, <a href="https://learn.microsoft.com/azure/frontdoor/origin" target="_blank" rel="noopener">Origin host headers and health probes</a></div>
+        </section>
+        <section id="cache-behavior" class="section-card reveal">
+          <h2>Choose What to Cache</h2>
+          <p>Enable caching on the appropriate route and review any Rules Engine overrides. Only <code>GET</code> requests are eligible, and eligibility also depends on the origin response and caching configuration.</p>
+          <div class="cheat">
+            <div class="cheat-item tone-green"><h3>Shared static assets</h3><p>Images, stylesheets, and scripts that are identical for all users are good caching candidates.</p></div>
+            <div class="cheat-item tone-red"><h3>Personalized responses</h3><p>Keep caching disabled for authenticated or user-specific routes. Configure appropriate origin headers and test with separate users.</p></div>
+          </div>
+          <p>Front Door honors <code>Cache-Control: private</code>, <code>no-cache</code>, and <code>no-store</code> as non-cacheable responses, even when a Rules Engine duration override is configured. A <code>GET</code> method alone doesn't make a response safe to share.</p>
+          <h3>Query Strings and Cache Keys</h3>
+          <p>With <strong>Use Query String</strong>, <code>app.js?v=1</code> and <code>app.js?v=2</code> have separate cache keys. With <strong>Ignore Query String</strong>, those requests share a key; Front Door still passes the query string to the origin on the initial request. You can also include or ignore selected parameters.</p>
+          <div class="callout danger"><strong>Avoid:</strong> Ignoring a parameter that changes the response can serve the wrong content to another user. Don't rely on a query string or authentication alone to protect personalized content from an incorrectly configured shared cache.</div>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/frontdoor/front-door-caching" target="_blank" rel="noopener">Cache eligibility, headers, and query-string behavior</a></div>
+        </section>
+        <section id="freshness" class="section-card reveal">
+          <h2>Control Freshness</h2>
+          <div class="table-wrap"><table><thead><tr><th>Approach</th><th>What to consider</th></tr></thead><tbody>
+            <tr><td>Expiration</td><td>Choose explicit origin cache headers and review the route and Rules Engine policy. An object can be evicted before its time-to-live (TTL) expires.</td></tr>
+            <tr><td>Versioned URLs</td><td>Publish changed assets under new names, such as <code>app.v1.js</code> and <code>app.v2.js</code>, so a release can request a new cache key.</td></tr>
+            <tr><td>Purge</td><td>Remove outdated content from Front Door edge caches when you cannot wait for expiration. A purge is case-insensitive and removes all query-string variations of a selected path.</td></tr>
+          </tbody></table></div>
+          <p>For Front Door's <strong>Honor origin</strong> behavior, eligible responses without an origin TTL can be cached for one to three days. Don't carry over the seven-day default described for the classic CDN tutorial. A Front Door purge can take up to 10 minutes to propagate across edge locations. Verified against Microsoft Learn on <time datetime="2026-12-04">December 4, 2026</time>.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/frontdoor/front-door-caching" target="_blank" rel="noopener">Cache behavior and duration</a>, <a href="https://learn.microsoft.com/azure/frontdoor/cache-purge" target="_blank" rel="noopener">Purge Front Door cache</a></div>
+        </section>
+        <section id="security" class="section-card reveal">
+          <h2>Protect the App Service Origin</h2>
+          <p>Front Door doesn't automatically prevent users from reaching a public App Service origin directly. A direct path can bypass Front Door protections, so secure the origin as well as the edge.</p>
+          <p>Both Standard and Premium support caching and custom web application firewall (WAF) rules. Premium also supports managed WAF rules and Private Link to supported origins; configure the protections your application needs.</p>
+          <div class="table-wrap"><table><thead><tr><th>Option</th><th>Design consideration</th></tr></thead><tbody>
+            <tr><td>Public origin</td><td>Combine an App Service access restriction for the <code>AzureFrontDoor.Backend</code> service tag with an <code>X-Azure-FDID</code> filter for your Front Door profile. Deny other unwanted public paths; the shared service tag alone doesn't identify your profile.</td></tr>
+            <tr><td>Private origin</td><td>Front Door Premium can connect to a supported App Service origin through Private Link. Check the App Service plan requirements and approve the private endpoint connection.</td></tr>
+          </tbody></table></div>
+          <p>Review public network access and deployment/SCM access explicitly, use HTTPS to the origin, and keep certificate subject-name validation enabled. The current Front Door Private Link guidance does not support App Service slots; verify your release design and tier requirements before choosing this path.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/frontdoor/front-door-cdn-comparison" target="_blank" rel="noopener">Front Door tier comparison</a>, <a href="https://learn.microsoft.com/azure/frontdoor/origin-security" target="_blank" rel="noopener">Secure Front Door origins</a>, <a href="https://learn.microsoft.com/azure/app-service/app-service-ip-restrictions" target="_blank" rel="noopener">App Service access restrictions</a>, <a href="https://learn.microsoft.com/azure/frontdoor/standard-premium/how-to-enable-private-link-web-app" target="_blank" rel="noopener">Private Link to App Service</a></div>
+        </section>
+        <section id="monitoring" class="section-card reveal">
+          <h2>Observe Cache and Origin Health</h2>
+          <p>Inspect the <code>X-Cache</code> response header alongside Front Door cache reports, origin health, and App Service telemetry. A miss can be expected after expiry, eviction, or a request to a different edge location.</p>
+          <div class="table-wrap"><table><thead><tr><th>Header value</th><th>Meaning</th></tr></thead><tbody>
+            <tr><td><code>TCP_HIT</code> / <code>TCP_REMOTE_HIT</code></td><td>The response is served from a Front Door cache.</td></tr>
+            <tr><td><code>TCP_MISS</code></td><td>The response is fetched from the origin.</td></tr>
+            <tr><td><code>PRIVATE_NOSTORE</code></td><td>The origin marks the response <code>private</code> or <code>no-store</code>.</td></tr>
+            <tr><td><code>CONFIG_NOCACHE</code></td><td>Front Door is configured not to cache the request.</td></tr>
+          </tbody></table></div>
+          <p>For large objects, these hit and miss values describe the first 8-MB chunk. Enable Front Door diagnostic logs to investigate cache status and health probes; logs aren't enabled by default. Use <code>X-Azure-Ref</code> to correlate a request with the access logs, and compare the result with <a href="monitoring.html">App Service monitoring</a>.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/frontdoor/front-door-caching" target="_blank" rel="noopener">Cache response headers</a>, <a href="https://learn.microsoft.com/azure/frontdoor/monitor-front-door" target="_blank" rel="noopener">Monitor Azure Front Door</a></div>
+        </section>
+        <section id="cost" class="section-card reveal">
+          <h2>Plan for Cost</h2>
+          <p>Front Door has a tier-dependent profile fee plus usage charges for requests and data transfer. The App Service plan and other applicable services are separate costs.</p>
+          <div class="formula">Estimated monthly total = Front Door profile fee + request processing + data transfer + App Service and other applicable services</div>
+          <p>For an App Service origin in East US, Front Door usage rates depend on the geographic region of the edge location serving each request, not just the origin's region. Estimate your traffic and tier before deployment. Billing details verified against Microsoft Learn on <time datetime="2026-12-04">December 4, 2026</time>.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/frontdoor/billing" target="_blank" rel="noopener">Azure Front Door billing and estimates</a></div>
+        </section>
+        <section id="next" class="section-card reveal"><h2>Next Steps</h2><p>Review <a href="networking-security.html">Networking and Security</a> and <a href="hybrid-connections.html">Hybrid Connections</a>, then continue with <a href="scaling-reliability.html">Scaling and Reliability</a>. The four workshop labs don't deploy Front Door; the linked quickstart is optional and creates billable resources.</p><div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/frontdoor/create-front-door-portal" target="_blank" rel="noopener">Create Front Door with App Service origins</a></div></section>
+        <nav class="pager" aria-label="Workshop pagination"><a class="prev" href="hybrid-connections.html"><small>Previous</small><strong>&larr; Hybrid Connections</strong></a><a class="next" href="scaling-reliability.html"><small>Next</small><strong>Scaling and Reliability &rarr;</strong></a></nav>
+      </main>
+      <aside class="toc" aria-label="Table of contents"><h3>On This Page</h3><a href="#what-is">What Is a CDN?</a><a href="#how-it-works">How It Works</a><a href="#configuration">Key Configuration Terms</a><a href="#cache-behavior">Choose What to Cache</a><a href="#freshness">Control Freshness</a><a href="#security">Protect the Origin</a><a href="#monitoring">Observe Cache and Origin Health</a><a href="#cost">Plan for Cost</a><a href="#next">Next Steps</a></aside>
+    </div>
+  </div>
+  <script type="module" src="../assets/site.js"></script>
+</body>
+</html>

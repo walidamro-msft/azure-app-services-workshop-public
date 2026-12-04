@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lab 02: Deploy and Configure &middot; Azure App Service Workshop</title>
+  <title>Lab 02: Deploy and Configure a .NET App &middot; Azure App Service Workshop</title>
   <meta name="description" content="Build a minimal ASP.NET Core app, publish a ZIP package, deploy to App Service, and configure a nonsecret setting." />
   <script>(function(){var t=localStorage.getItem("workshop-theme");document.documentElement.setAttribute("data-theme",(t==="light"||t==="dark")?t:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));})();</script>
   <link rel="icon" type="image/svg+xml" href="../images/azure/10035-icon-service-App-Services.svg" />
@@ -11,8 +11,8 @@
 </head>
 <body data-root=".." data-active="lab02-deploy-configure">
   <div class="page">
-    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../index.html">Home</a><span class="sep">/</span><a href="index.html">Labs</a><span class="sep">/</span><span>Lab 02</span></nav>
-    <header class="hero"><h1>Lab 02: Deploy and Configure</h1><p class="subtitle">Build a small .NET app, deploy a publish package, and supply environment-specific configuration.</p><div class="badge-row"><span class="badge">VS Code + CLI</span><span class="badge">L300</span><span class="badge">~30 min</span></div></header>
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../index.html">Home</a><span class="sep">/</span><a href="index.html">Labs</a><span class="sep">/</span><span>Lab 02: .NET App</span></nav>
+    <header class="hero"><h1>Lab 02: Deploy and Configure a .NET App</h1><p class="subtitle">Build a small ASP.NET Core app with .NET 11, deploy a publish package, and supply environment-specific configuration.</p><div class="badge-row"><span class="badge">VS Code + CLI</span><span class="badge">.NET 11</span><span class="badge">L300</span><span class="badge">~30 min</span></div></header>
     <div class="layout">
       <main class="content">
         <section id="scenario" class="section-card reveal"><h2>Scenario and Objectives</h2><p>Your team wants one build artifact that can run with different settings in different environments. You will deploy a minimal app and verify its version, configuration, and health endpoint.</p><ul><li>Build and run an ASP.NET Core app locally.</li><li>Deploy the published files as a ZIP package.</li><li>Set and verify a nonsecret production setting.</li></ul><div class="callout"><strong>Related topics:</strong> <a href="../topics/deployment-releases.html">Deployment and Releases</a>, <a href="../topics/configuration-identity.html">Configuration and Identity</a></div></section>
@@ -32,7 +32,7 @@ flowchart LR
         </section>
         <section id="prerequisites" class="section-card reveal">
           <h2>Prerequisites and Names</h2>
-          <ul><li>Complete <a href="lab01-create-app.html">Lab 01</a>; keep its paid Linux app and plan.</li><li>Use PowerShell 7, Azure CLI, VS Code, and the .NET 10 SDK. Use the same Azure subscription selected in Lab 01.</li></ul>
+          <ul><li>Complete <a href="lab01-create-app.html">Lab 01</a>; keep its paid Linux app and plan.</li><li>Use PowerShell 7, Azure CLI, VS Code, and the .NET 11 SDK. Use the same Azure subscription selected in Lab 01.</li></ul>
           <div class="table-wrap"><table><thead><tr><th>Item</th><th>Name or value</th></tr></thead><tbody>
             <tr><td>Resource group</td><td><code>rg-asw-&lt;suffix&gt;</code></td></tr><tr><td>Web app</td><td><code>app-asw-&lt;suffix&gt;</code></td></tr><tr><td>Project</td><td><code>AppServiceWorkshop</code></td></tr><tr><td>Production setting</td><td><code>WORKSHOP_STAGE=production</code></td></tr>
           </tbody></table></div>
@@ -49,7 +49,7 @@ $appName = "app-asw-$suffix"
 $workshopDir = Join-Path $HOME 'appservice-workshop'
 New-Item -ItemType Directory -Path $workshopDir -Force | Out-Null
 Set-Location $workshopDir
-dotnet new web --framework net10.0 --name AppServiceWorkshop
+dotnet new web --framework net11.0 --name AppServiceWorkshop
 if ($LASTEXITCODE -ne 0) { throw 'Project creation failed.' }
 Set-Location (Join-Path $workshopDir 'AppServiceWorkshop')
 code .</pre>
@@ -111,7 +111,7 @@ Invoke-RestMethod "$prodUrl/configuration-status"</pre>
           <ul class="checklist"><li><code>/</code> reports version <code>1</code> and stage <code>production</code>.</li><li><code>/health</code> reports <code>ok</code>.</li><li><code>/configuration-status</code> reports <code>secretAvailable: false</code> until Lab 04 configures a reference.</li></ul>
         </section>
         <section id="troubleshoot" class="section-card reveal"><h2>Troubleshooting</h2><div class="table-wrap"><table><thead><tr><th>Symptom</th><th>Check</th></tr></thead><tbody>
-          <tr><td>Template or publish fails</td><td>Verify the .NET 10 SDK, network access for restore, and that your terminal is in the project directory.</td></tr>
+          <tr><td>Template or publish fails</td><td>Verify the .NET 11 SDK, network access for restore, and that your terminal is in the project directory.</td></tr>
           <tr><td>Deployment fails or returns the default page</td><td>Check the selected subscription and app name, deployment output, runtime stack, and that the ZIP contains the publish files at its root.</td></tr>
           <tr><td>Wrong or missing stage</td><td>Check the production app setting and allow the app to restart. Use the exact default domain from the portal.</td></tr>
         </tbody></table></div></section>
