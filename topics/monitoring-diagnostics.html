@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Diagnostics &middot; Azure App Service Workshop</title>
+  <meta name="description" content="Investigate Azure App Service incidents using diagnostics, deployment logs, platform metrics, and correlated application telemetry." />
+  <script>(function(){var t=localStorage.getItem("workshop-theme");document.documentElement.setAttribute("data-theme",(t==="light"||t==="dark")?t:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));})();</script>
+  <link rel="icon" type="image/svg+xml" href="../images/azure/10035-icon-service-App-Services.svg" />
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body data-root=".." data-active="monitoring-diagnostics">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../index.html">Home</a><span class="sep">/</span><a href="monitoring.html">Monitoring</a><span class="sep">/</span><span>Diagnostics</span></nav>
+    <header class="hero"><h1>Diagnostics</h1><p class="subtitle">Use the right evidence to narrow down an App Service incident and verify a fix.</p><div class="badge-row"><span class="badge">Optional deep dive</span><span class="badge">L300</span><span class="badge">~4 min</span></div></header>
+    <div class="layout">
+      <main class="content">
+        <section id="signals" class="section-card reveal">
+          <h2>Start With the Symptom</h2>
+          <div class="diagram-wrap diagram-scroll" role="region" aria-label="Incident investigation diagram; scroll horizontally if needed" tabindex="0"><pre class="mermaid">
+flowchart LR
+    ISSUE[User reports errors] --> SCOPE[Time and scope]
+    SCOPE --> METRIC[Compare metrics]
+    METRIC --> LOGS[Inspect logs]
+    LOGS --> TRACE[Correlate traces]
+    TRACE --> FIX[Verify fix]
+    class ISSUE external
+    class SCOPE neutral
+    class METRIC,LOGS,TRACE data
+    class FIX success
+          </pre></div>
+          <p class="diagram-caption">Start with the reported symptom, use teal evidence to narrow the cause, and verify the outcome in green. Scroll horizontally if needed to view the full diagram.</p>
+          <div class="table-wrap"><table><thead><tr><th>Symptom</th><th>Starting point</th></tr></thead><tbody>
+            <tr><td>HTTP server errors</td><td>Compare errors and request volume with application exceptions and dependency telemetry for the same period.</td></tr>
+            <tr><td>Failure after a release</td><td>Inspect deployment and startup logs, then compare the affected slot and release with the previous version.</td></tr>
+            <tr><td>Only one instance is unhealthy</td><td>Compare instance-level metrics and the configured health check before changing plan capacity.</td></tr>
+          </tbody></table></div>
+          <p>Review <a href="monitoring.html">Monitoring</a> for the signal types and collection requirements.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/overview-diagnostics" target="_blank" rel="noopener">App Service diagnostics</a>, <a href="https://learn.microsoft.com/azure/app-service/troubleshoot-diagnostic-logs" target="_blank" rel="noopener">Diagnostic logs</a></div>
+        </section>
+        <section id="investigate" class="section-card reveal">
+          <h2>Investigate an Incident</h2>
+          <p>Open <strong>Diagnose and solve problems</strong> to review App Service diagnostics and recommendations. Compare app and plan signals for the incident window, then follow a request or dependency trace when instrumentation is available.</p>
+          <p>Use a live log stream while reproducing a problem and retained logs for earlier events. Include a release identifier in safe telemetry so you can correlate an incident with a deployment; verify that the symptom and its signals improve after a fix.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/overview-diagnostics" target="_blank" rel="noopener">Diagnose and solve problems</a>, <a href="https://learn.microsoft.com/azure/app-service/troubleshoot-diagnostic-logs" target="_blank" rel="noopener">Stream diagnostic logs</a></div>
+        </section>
+        <section id="next" class="section-card reveal"><h2>Next Steps</h2><p>Stream the sample application's logs in <a href="../labs/lab03-release-observe.html">Lab 03</a>, then continue with <a href="architecture-migration.html">Architecture and Migration</a>.</p></section>
+        <nav class="pager" aria-label="Workshop pagination"><a class="prev" href="monitoring.html"><small>Previous</small><strong>&larr; Monitoring</strong></a><a class="next" href="architecture-migration.html"><small>Next</small><strong>Architecture and Migration &rarr;</strong></a></nav>
+      </main>
+      <aside class="toc" aria-label="Table of contents"><h3>On This Page</h3><a href="#signals">Start With the Symptom</a><a href="#investigate">Investigate an Incident</a><a href="#next">Next Steps</a></aside>
+    </div>
+  </div>
+  <script type="module" src="../assets/site.js"></script>
+</body>
+</html>

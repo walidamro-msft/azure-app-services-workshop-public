@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monitoring &middot; Azure App Service Workshop</title>
+  <meta name="description" content="Monitor Azure App Service with platform metrics, diagnostic logs, Application Insights, and alerts for application health and performance." />
+  <script>(function(){var t=localStorage.getItem("workshop-theme");document.documentElement.setAttribute("data-theme",(t==="light"||t==="dark")?t:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));})();</script>
+  <link rel="icon" type="image/svg+xml" href="../images/azure/10035-icon-service-App-Services.svg" />
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body data-root=".." data-active="monitoring">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../index.html">Home</a><span class="sep">/</span><span>Topics</span><span class="sep">/</span><span>Monitoring</span></nav>
+    <header class="hero"><h1>Monitoring</h1><p class="subtitle">Combine platform signals and application telemetry to understand availability, performance, and failures.</p><div class="badge-row"><span class="badge">Operations</span><span class="badge">L300</span><span class="badge">~7 min</span></div></header>
+    <div class="layout">
+      <main class="content">
+        <section id="what-is" class="section-card reveal">
+          <h2>Monitor the Whole Application</h2>
+          <p>Azure Monitor brings together metrics, logs, alerts, and Application Insights. App Service platform data describes the resource; instrumented application telemetry explains requests, dependencies, and failures inside the app.</p>
+          <div class="diagram-wrap diagram-scroll" role="region" aria-label="Monitoring signal diagram; scroll horizontally if needed" tabindex="0"><pre class="mermaid">
+flowchart LR
+    APP[Web app] --> MET[Platform metrics]
+    APP --> LOG[Resource logs]
+    LOG --> DIAG[Diagnostic settings]
+    DIAG --> WORK[Log Analytics]
+    APP --> TEL[App telemetry]
+    TEL --> INS[Application Insights]
+    MET --> ALERT[Alert rules]
+    WORK --> ALERT
+    INS --> ALERT
+    ALERT --> ACTION[Action group]
+    class APP,INS azure
+    class MET,LOG,DIAG,WORK,TEL data
+    class ALERT warning
+    class ACTION success
+          </pre></div>
+          <p class="diagram-caption">Blue shows the app and Application Insights; teal shows signals and log routing; orange and green show alerts and their actions. Scroll horizontally if needed to view the full diagram.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/monitor-app-service" target="_blank" rel="noopener">Monitor App Service</a>, <a href="https://learn.microsoft.com/azure/azure-monitor/app/app-insights-overview" target="_blank" rel="noopener">Application Insights overview</a></div>
+        </section>
+        <section id="metrics" class="section-card reveal">
+          <h2>Choose Platform Metrics</h2>
+          <p>Platform metrics are collected automatically. Select the app or the plan as the resource scope: app metrics describe a particular app, while plan metrics help you see pressure on shared capacity.</p>
+          <div class="table-wrap"><table><thead><tr><th>Scope</th><th>Examples</th><th>Question</th></tr></thead><tbody>
+            <tr><td>Web app</td><td><strong>Requests</strong>, <strong>Http Server Errors</strong>, <strong>Response Time</strong></td><td>Are requests failing or taking longer?</td></tr>
+            <tr><td>App Service plan</td><td><strong>CPU Percentage</strong>, <strong>Memory Percentage</strong>, <strong>Http Queue Length</strong></td><td>Is the shared compute under pressure?</td></tr>
+            <tr><td>Web app</td><td><strong>Health check status</strong></td><td>What is the status of the configured health check?</td></tr>
+          </tbody></table></div>
+          <p>Compare the same time range across signals and use the instance dimension where available. Health check must be configured; it is not a substitute for an external availability test or for <a href="app-service-features.html#resource-health">Resource Health</a>.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/monitor-app-service-reference" target="_blank" rel="noopener">Monitoring data reference</a>, <a href="https://learn.microsoft.com/azure/azure-monitor/reference/supported-metrics/microsoft-web-sites-metrics" target="_blank" rel="noopener">Web app metrics</a>, <a href="https://learn.microsoft.com/azure/azure-monitor/reference/supported-metrics/microsoft-web-serverfarms-metrics" target="_blank" rel="noopener">Plan metrics</a></div>
+        </section>
+        <section id="logs" class="section-card reveal">
+          <h2>Collect and Inspect Logs</h2>
+          <p>The <strong>Activity log</strong> records resource-management events such as configuration changes and slot swaps. Resource logs, such as HTTP and console logs, provide additional operational details; available categories differ by operating system and workload.</p>
+          <p>Resource logs are not collected by default. Configure <strong>Diagnostic settings</strong> to route selected categories to a Log Analytics workspace for queries and retention, or to another supported destination. <strong>Log stream</strong> is useful for live troubleshooting; it does not replace a configured retention destination.</p>
+          <div class="callout danger"><strong>Avoid:</strong> Do not emit secrets, access tokens, or sensitive request data. Choose logging, access controls, retention, and sampling deliberately; ingestion and retention can add cost.</div>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/monitor-app-service-reference" target="_blank" rel="noopener">App Service log categories</a>, <a href="https://learn.microsoft.com/azure/azure-monitor/data-collection/diagnostic-settings" target="_blank" rel="noopener">Diagnostic settings</a>, <a href="https://learn.microsoft.com/azure/app-service/troubleshoot-diagnostic-logs" target="_blank" rel="noopener">App Service logs and streaming</a>, <a href="https://learn.microsoft.com/azure/azure-monitor/fundamentals/cost-usage" target="_blank" rel="noopener">Monitoring costs</a></div>
+        </section>
+        <section id="application-insights" class="section-card reveal">
+          <h2>Understand Application Behavior</h2>
+          <p>Application Insights is Azure Monitor's application performance monitoring feature. With the appropriate instrumentation, it collects telemetry such as requests, dependencies, exceptions, and traces so you can investigate a transaction across components.</p>
+          <p>Some App Service stacks support enabling instrumentation from the portal without changing code; support depends on the runtime and hosting model. Use code-based OpenTelemetry instrumentation when you need custom telemetry or greater control. Enabling Application Insights from the App Service portal restarts the app, so plan the change.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/monitor-app-service" target="_blank" rel="noopener">App Service instrumentation options</a>, <a href="https://learn.microsoft.com/azure/azure-monitor/app/opentelemetry-enable" target="_blank" rel="noopener">Enable OpenTelemetry for Application Insights</a></div>
+        </section>
+        <section id="alerts" class="section-card reveal">
+          <h2>Alert on Actionable Conditions</h2>
+          <p>An alert rule evaluates a signal for a resource against a condition. Metric alerts can detect sustained errors, response time, or capacity pressure; log search alerts can evaluate a query. An action group can notify responders or start an automated action.</p>
+          <p>Start with service objectives and observed baselines rather than copying an arbitrary threshold. Check request volume, use an appropriate evaluation window, and link each alert to an owner and a response.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/azure-monitor/alerts/alerts-overview" target="_blank" rel="noopener">Azure Monitor alerts</a>, <a href="https://learn.microsoft.com/azure/app-service/monitor-app-service" target="_blank" rel="noopener">App Service monitoring options</a></div>
+        </section>
+        <section id="next" class="section-card reveal"><h2>Next Steps</h2><p>Apply the signals in the optional <a href="monitoring-diagnostics.html">Diagnostics</a> deep dive and stream the sample app's logs in <a href="../labs/lab03-release-observe.html">Lab 03</a>.</p></section>
+        <nav class="pager" aria-label="Workshop pagination"><a class="prev" href="geo-replication.html"><small>Previous</small><strong>&larr; Geo-Replication</strong></a><a class="next" href="monitoring-diagnostics.html"><small>Next</small><strong>Diagnostics &rarr;</strong></a></nav>
+      </main>
+      <aside class="toc" aria-label="Table of contents"><h3>On This Page</h3><a href="#what-is">Monitor the Whole Application</a><a href="#metrics">Platform Metrics</a><a href="#logs">Logs</a><a href="#application-insights">Application Insights</a><a href="#alerts">Alerts</a><a href="#next">Next Steps</a></aside>
+    </div>
+  </div>
+  <script type="module" src="../assets/site.js"></script>
+</body>
+</html>

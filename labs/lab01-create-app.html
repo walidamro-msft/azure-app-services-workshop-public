@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab 01: Create an App &middot; Azure App Service Workshop</title>
+  <meta name="description" content="Create a dedicated resource group, Linux App Service plan, and .NET web app in the Azure portal for the workshop labs." />
+  <script>(function(){var t=localStorage.getItem("workshop-theme");document.documentElement.setAttribute("data-theme",(t==="light"||t==="dark")?t:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));})();</script>
+  <link rel="icon" type="image/svg+xml" href="../images/azure/10035-icon-service-App-Services.svg" />
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body data-root=".." data-active="lab01-create-app">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../index.html">Home</a><span class="sep">/</span><a href="index.html">Labs</a><span class="sep">/</span><span>Lab 01</span></nav>
+    <header class="hero"><h1>Lab 01: Create an App</h1><p class="subtitle">Create the Linux app and slot-capable plan that you will reuse throughout the workshop.</p><div class="badge-row"><span class="badge">Portal + CLI</span><span class="badge">L300</span><span class="badge">~25 min</span></div></header>
+    <div class="layout">
+      <main class="content">
+        <section id="scenario" class="section-card reveal">
+          <h2>Scenario and Objectives</h2>
+          <p>Your team needs a managed host for a small web API and a safe place to test a later release. You will create a dedicated lab environment that can be removed as one resource group.</p>
+          <ul><li>Choose an eligible paid plan.</li><li>Create a Linux App Service app.</li><li>Locate its actual default hostname and confirm the resources exist.</li></ul>
+          <div class="callout"><strong>Related topic:</strong> <a href="../topics/app-service-plans.html">App Service Plans</a></div>
+        </section>
+        <section id="architecture" class="section-card reveal">
+          <h2>Architecture</h2>
+          <div class="diagram-wrap"><pre class="mermaid">
+flowchart LR
+    U[Your browser] --> APP[Web app]
+    APP --> PLAN[App Service plan]
+    PLAN --> RG[Lab resource group]
+    class U external
+    class APP,PLAN azure
+    class RG neutral
+          </pre></div>
+          <p class="diagram-caption">The resource group contains the app and its plan; later labs add a slot and a vault.</p>
+        </section>
+        <section id="prerequisites" class="section-card reveal">
+          <h2>Prerequisites and Names</h2>
+          <ul>
+            <li>A nonproduction Azure subscription with permission to create resource groups, App Service plans, and web apps. Lab 04 also needs permission to create a vault and assign roles.</li>
+            <li>Visual Studio Code, PowerShell 7, Azure CLI, and the .NET 10 SDK installed locally. Sign in with an account authorized for the chosen subscription.</li>
+            <li>A region and quota that support a paid Standard or Premium Linux plan with deployment slots. Review the price and your organization's policies before creating resources.</li>
+          </ul>
+          <p>Choose a unique suffix of 6&ndash;10 lowercase letters or digits and use it in all four labs. The app and vault names must be globally unique.</p>
+          <div class="table-wrap"><table><thead><tr><th>Resource</th><th>Suggested name</th></tr></thead><tbody>
+            <tr><td>Resource group</td><td><code>rg-asw-&lt;suffix&gt;</code></td></tr>
+            <tr><td>App Service plan</td><td><code>asp-asw-&lt;suffix&gt;</code></td></tr>
+            <tr><td>Web app</td><td><code>app-asw-&lt;suffix&gt;</code></td></tr>
+            <tr><td>Key vault, created in Lab 04</td><td><code>kv-asw-&lt;suffix&gt;</code></td></tr>
+          </tbody></table></div>
+          <div class="callout warning"><strong>Important:</strong> The plan incurs charges while it exists, even if the app is stopped. Use only a resource group dedicated to these labs; never delete a shared group.</div>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/quickstart-dotnetcore" target="_blank" rel="noopener">ASP.NET Core quickstart and prerequisites</a>, <a href="https://learn.microsoft.com/azure/app-service/deploy-staging-slots" target="_blank" rel="noopener">Slot requirements</a></div>
+        </section>
+        <section id="build" class="section-card reveal">
+          <h2>Build</h2>
+          <h3>Step 1: Sign In and Select a Subscription</h3>
+          <ol>
+            <li>Open PowerShell 7 and check that <code>dotnet --list-sdks</code> includes a .NET 10 SDK and that <code>az version</code> runs.</li>
+            <li>Sign in with <code>az login</code>.</li>
+            <li>Set the subscription you are authorized to use, replacing the placeholder below.</li>
+          </ol>
+          <span class="code-label">PowerShell 7</span>
+          <pre class="code" data-lang="powershell">az account set --subscription '&lt;subscription-name-or-id&gt;'
+az account show --output table</pre>
+          <p>Confirm the displayed subscription is the intended nonproduction subscription before continuing.</p>
+          <h3>Step 2: Create the Web App</h3>
+          <ol>
+            <li>In the <a href="https://portal.azure.com" target="_blank" rel="noopener">Azure portal</a>, search for <strong>App Services</strong> and select <strong>Create</strong> &gt; <strong>Web App</strong>.</li>
+            <li>On <strong>Basics</strong>, select the same subscription and create the dedicated resource group from the names table.</li>
+            <li>Enter the web app name, select <strong>Code</strong>, the <strong>.NET 10 (LTS)</strong> runtime, <strong>Linux</strong>, and an available region.</li>
+            <li>Create the named App Service plan and choose an available paid Standard or Premium plan that supports deployment slots.</li>
+            <li>Review the estimated charges and other defaults, then select <strong>Review + create</strong> and <strong>Create</strong>.</li>
+            <li>After deployment succeeds, select <strong>Go to resource</strong>.</li>
+          </ol>
+          <p>For a predictable lab cost, do not add optional services unless your organization requires them. The portal may generate a hostname containing a hash and region; use the hostname shown on the app's <strong>Overview</strong> page rather than constructing one.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/quickstart-dotnetcore" target="_blank" rel="noopener">Create an App Service web app</a>, <a href="https://learn.microsoft.com/azure/app-service/overview-hosting-plans" target="_blank" rel="noopener">Plan capacity and billing</a></div>
+        </section>
+        <section id="test" class="section-card reveal">
+          <h2>Test and Verify</h2>
+          <ol><li>Open the app's <strong>Overview</strong> page and follow its default domain link.</li><li>Open the dedicated resource group and inspect its resources.</li></ol>
+          <ul class="checklist"><li>The web app and its plan exist in the intended resource group and region.</li><li>The selected Linux tier supports deployment slots.</li><li>The default site responds; your own application is deployed in Lab 02.</li></ul>
+        </section>
+        <section id="troubleshoot" class="section-card reveal">
+          <h2>Troubleshooting</h2>
+          <div class="table-wrap"><table><thead><tr><th>Symptom</th><th>Check</th></tr></thead><tbody>
+            <tr><td>Name unavailable</td><td>Choose a different suffix and use it consistently in the remaining labs.</td></tr>
+            <tr><td>Plan or runtime unavailable</td><td>Check subscription quota and region availability; choose another supported Standard or Premium SKU or region.</td></tr>
+            <tr><td>Cannot reach the app</td><td>Use the actual default domain from <strong>Overview</strong> and check your organization's network and public-access policies.</td></tr>
+          </tbody></table></div>
+        </section>
+        <section id="cleanup" class="section-card reveal">
+          <h2>Cleanup and References</h2>
+          <p>Keep the resources if you are continuing. If you stop now, replace the placeholder with your own dedicated group name and delete it; confirm the name before running the command.</p>
+          <span class="code-label">PowerShell 7 / Azure CLI</span><pre class="code" data-lang="powershell">az group delete --name 'rg-asw-&lt;suffix&gt;' --yes --no-wait</pre>
+          <p>Deletion is asynchronous. The paid plan continues to incur charges until it is deleted.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/azure-resource-manager/management/manage-resource-groups-portal" target="_blank" rel="noopener">Manage resource groups</a>, <a href="https://learn.microsoft.com/azure/app-service/quickstart-dotnetcore" target="_blank" rel="noopener">App Service quickstart</a></div>
+        </section>
+        <nav class="pager" aria-label="Lab pagination"><a class="prev" href="index.html"><small>Previous</small><strong>&larr; Labs Overview</strong></a><a class="next" href="lab02-deploy-configure.html"><small>Next</small><strong>Lab 02: Deploy and Configure &rarr;</strong></a></nav>
+      </main>
+      <aside class="toc" aria-label="Table of contents"><h3>On This Page</h3><a href="#scenario">Scenario</a><a href="#architecture">Architecture</a><a href="#prerequisites">Prerequisites</a><a href="#build">Build</a><a href="#test">Test and Verify</a><a href="#troubleshoot">Troubleshooting</a><a href="#cleanup">Cleanup</a></aside>
+    </div>
+  </div>
+  <script type="module" src="../assets/site.js"></script>
+</body>
+</html>

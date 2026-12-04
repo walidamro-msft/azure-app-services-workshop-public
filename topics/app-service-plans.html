@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>App Service Plans &middot; Azure App Service Workshop</title>
+  <meta name="description" content="Choose an App Service plan by understanding its compute, pricing tiers, shared capacity, scaling behavior, and cost drivers." />
+  <script>(function(){var t=localStorage.getItem("workshop-theme");document.documentElement.setAttribute("data-theme",(t==="light"||t==="dark")?t:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));})();</script>
+  <link rel="icon" type="image/svg+xml" href="../images/azure/10035-icon-service-App-Services.svg" />
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body data-root=".." data-active="app-service-plans">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../index.html">Home</a><span class="sep">/</span><span>Topics</span><span class="sep">/</span><span>App Service Plans</span></nav>
+    <header class="hero"><h1>App Service Plans</h1><p class="subtitle">Choose the compute boundary, tier, and capacity that fit your applications.</p><div class="badge-row"><span class="badge">Hosting</span><span class="badge">L300</span><span class="badge">~10 min</span></div></header>
+    <div class="layout">
+      <main class="content">
+        <section id="what-is" class="section-card reveal">
+          <h2>What Is an App Service Plan?</h2>
+          <p>An App Service plan defines the compute resources for one or more apps in a region. Its operating system, tier, instance size, and instance count shape the capabilities and capacity available to those apps.</p>
+          <p>Apps and their deployment slots in the same plan share its resources. Contention in one workload can affect the others, so isolate workloads when their capacity or operational requirements differ.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/overview-hosting-plans" target="_blank" rel="noopener">App Service plans</a></div>
+        </section>
+        <section id="how-it-works" class="section-card reveal">
+          <h2>How It Works</h2>
+          <div class="diagram-wrap diagram-scroll diagram-scroll-compact" role="region" aria-label="App Service plan diagram; scroll horizontally if needed" tabindex="0"><pre class="mermaid">
+flowchart LR
+    A[App A] --> P[Shared plan]
+    B[App B] --> P
+    S[Staging slot] --> P
+    P --> W1[Worker instance]
+    P --> W2[Worker instance]
+    class A,B,S,P azure
+    class W1,W2 warning
+          </pre></div>
+          <p class="diagram-caption">Apps and slots draw capacity from the same plan; adding workers changes shared capacity. Scroll horizontally if needed to view the full diagram.</p>
+          <p>Scaling the plan changes capacity for its apps; per-app scaling can alter placement when configured. App Service bills paid dedicated plan capacity even when an app is stopped, so delete unused plans rather than relying on stopping an app.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/overview-hosting-plans" target="_blank" rel="noopener">Plan scaling and billing</a>, <a href="https://learn.microsoft.com/azure/app-service/manage-scale-per-app" target="_blank" rel="noopener">per-app scaling</a></div>
+        </section>
+        <section id="compare" class="section-card reveal">
+          <h2>Compare the Options</h2>
+          <div class="table-wrap"><table><thead><tr><th>Plan family</th><th>Useful when</th><th>Consider</th></tr></thead><tbody>
+            <tr><td>Free or Shared</td><td>Exploring or developing without dedicated compute.</td><td>Shared resources and limited features; not the slot-based workshop path.</td></tr>
+            <tr><td>Basic</td><td>Dedicated compute is needed for a simpler workload.</td><td>Check required features before choosing; deployment slots require a higher supported tier.</td></tr>
+            <tr><td>Standard or Premium</td><td>You need dedicated compute and deployment slots.</td><td>Features, capacity, availability, and price vary by SKU and region.</td></tr>
+            <tr><td>Isolated</td><td>You need an App Service Environment.</td><td>Account for the separate environment and its networking requirements.</td></tr>
+          </tbody></table></div>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/overview-hosting-plans" target="_blank" rel="noopener">Plan tiers</a>, <a href="https://learn.microsoft.com/azure/app-service/deploy-staging-slots" target="_blank" rel="noopener">deployment slot requirements</a></div>
+        </section>
+        <section id="cost" class="section-card reveal">
+          <h2>Pricing and Cost Estimate</h2>
+          <p>For dedicated tiers, estimate plan compute from the number of instances and the time they run. Apps and slots sharing the plan use that capacity rather than each receiving a separate dedicated worker.</p>
+          <div class="formula">Estimated plan compute = instance rate &times; instance count &times; billed duration</div>
+          <h3>East US Example</h3>
+          <p>As an illustration, the Azure Retail Prices API listed a <strong>Linux Standard S1</strong> consumption rate of <strong>USD $0.095 per instance-hour</strong> in East US on <time datetime="2026-12-03">2026-12-03</time>. The table assumes that rate for the entire duration, with no discounts or reservations.</p>
+          <div class="table-wrap"><table><thead><tr><th>Instances</th><th>Duration</th><th>Estimated plan compute</th></tr></thead><tbody>
+            <tr><td>1</td><td>4 hours</td><td>$0.38</td></tr>
+            <tr><td>1</td><td>730 hours (illustrative month)</td><td>$69.35</td></tr>
+            <tr><td>2</td><td>730 hours each</td><td>$138.70</td></tr>
+          </tbody></table></div>
+          <p>This is not a quote or a Managed Instance estimate. Add applicable monitoring, networking, Key Vault, and other service charges; taxes and your agreement can change the total. SKU availability and actual usage vary. Select your region, operating system, and agreement in the pricing calculator before provisioning.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/overview-hosting-plans" target="_blank" rel="noopener">How plans are billed</a>, <a href="https://learn.microsoft.com/rest/api/cost-management/retail-prices/azure-retail-prices" target="_blank" rel="noopener">Retail Prices API</a>, <a href="https://prices.azure.com/api/retail/prices?%24filter=armRegionName%20eq%20%27eastus%27%20and%20serviceName%20eq%20%27Azure%20App%20Service%27%20and%20skuName%20eq%20%27S1%27%20and%20priceType%20eq%20%27Consumption%27" target="_blank" rel="noopener">East US S1 retail meters</a>, <a href="https://azure.microsoft.com/pricing/details/app-service/linux/" target="_blank" rel="noopener">App Service on Linux pricing</a>, <a href="https://azure.microsoft.com/pricing/calculator/" target="_blank" rel="noopener">Azure pricing calculator</a></div>
+        </section>
+        <section id="next" class="section-card reveal"><h2>Next Steps</h2><p>Compare <a href="hosting-isolation.html">Hosting and Isolation</a> and then select a slot-capable plan in <a href="../labs/lab01-create-app.html">Lab 01</a>.</p></section>
+        <nav class="pager" aria-label="Workshop pagination"><a class="prev" href="overview.html"><small>Previous</small><strong>&larr; Overview</strong></a><a class="next" href="hosting-isolation.html"><small>Next</small><strong>Hosting and Isolation &rarr;</strong></a></nav>
+      </main>
+      <aside class="toc" aria-label="Table of contents"><h3>On This Page</h3><a href="#what-is">What Is a Plan?</a><a href="#how-it-works">How It Works</a><a href="#compare">Compare the Options</a><a href="#cost">Pricing and Cost Estimate</a><a href="#next">Next Steps</a></aside>
+    </div>
+  </div>
+  <script type="module" src="../assets/site.js"></script>
+</body>
+</html>

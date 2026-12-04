@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab 03: Release and Observe &middot; Azure App Service Workshop</title>
+  <meta name="description" content="Deploy a new version to a staging slot, validate it, swap it into production, inspect logs, and roll back." />
+  <script>(function(){var t=localStorage.getItem("workshop-theme");document.documentElement.setAttribute("data-theme",(t==="light"||t==="dark")?t:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));})();</script>
+  <link rel="icon" type="image/svg+xml" href="../images/azure/10035-icon-service-App-Services.svg" />
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body data-root=".." data-active="lab03-release-observe">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../index.html">Home</a><span class="sep">/</span><a href="index.html">Labs</a><span class="sep">/</span><span>Lab 03</span></nav>
+    <header class="hero"><h1>Lab 03: Release and Observe</h1><p class="subtitle">Validate a new release in staging, swap it into production, inspect logs, and swap back.</p><div class="badge-row"><span class="badge">CLI + Portal</span><span class="badge">L300</span><span class="badge">~35 min</span></div></header>
+    <div class="layout">
+      <main class="content">
+        <section id="scenario" class="section-card reveal"><h2>Scenario and Objectives</h2><p>Your team wants to validate a change before exposing it at the production URL. You will release a second version through a deployment slot and rehearse a rollback.</p><ul><li>Create and configure a staging slot.</li><li>Deploy, verify, and swap version <code>2</code>.</li><li>Inspect application logs and restore version <code>1</code>.</li></ul><div class="callout"><strong>Related topics:</strong> <a href="../topics/deployment-releases.html">Deployment and Releases</a>, <a href="../topics/monitoring.html">Monitoring</a></div></section>
+        <section id="architecture" class="section-card reveal"><h2>Architecture</h2>
+          <div class="diagram-wrap"><pre class="mermaid">
+flowchart LR
+    DEV[Version 2 package] --> STAGE[Staging slot]
+    STAGE --> TEST[Validate]
+    TEST --> SWAP[Swap]
+    SWAP --> PROD[Production slot]
+    PROD --> LOGS[Log stream]
+    class DEV external
+    class STAGE,SWAP,PROD azure
+    class TEST neutral
+    class LOGS data
+          </pre></div>
+          <p class="diagram-caption">Validate the staging hostname, swap, and observe production before swapping back.</p>
+        </section>
+        <section id="prerequisites" class="section-card reveal"><h2>Prerequisites and Names</h2>
+          <ul><li>Complete <a href="lab02-deploy-configure.html">Lab 02</a> and confirm production returns version <code>1</code>.</li><li>Use the same subscription, local project, and Standard or Premium plan with slot support.</li><li>Run this lab before configuring the Key Vault reference in Lab 04; slot identities are separate.</li></ul>
+          <div class="table-wrap"><table><thead><tr><th>Item</th><th>Name or value</th></tr></thead><tbody><tr><td>Resource group</td><td><code>rg-asw-&lt;suffix&gt;</code></td></tr><tr><td>Web app</td><td><code>app-asw-&lt;suffix&gt;</code></td></tr><tr><td>Slot</td><td><code>staging</code></td></tr><tr><td>Slot settings</td><td><code>WORKSHOP_STAGE=production</code> and <code>WORKSHOP_STAGE=staging</code></td></tr></tbody></table></div>
+          <div class="callout warning"><strong>Important:</strong> The staging slot is a live app with its own hostname. Use only nonsecret demonstration data and follow your organization's access policies.</div>
+        </section>
+        <section id="build" class="section-card reveal">
+          <h2>Build</h2>
+          <h3>Step 1: Create the Slot</h3>
+          <ol><li>In PowerShell 7, replace the suffix and set the variables for your existing resources.</li><li>Create the slot with the production configuration and set its own sticky stage value.</li></ol>
+          <span class="code-label">PowerShell 7 / Azure CLI</span>
+          <pre class="code" data-lang="powershell">$suffix = '&lt;your-unique-suffix&gt;'
+$resourceGroup = "rg-asw-$suffix"
+$appName = "app-asw-$suffix"
+$workshopDir = Join-Path $HOME 'appservice-workshop'
+Set-Location (Join-Path $workshopDir 'AppServiceWorkshop')
+$publishDir = Join-Path $workshopDir 'publish'
+$package = Join-Path $workshopDir 'app.zip'
+az webapp deployment slot create --resource-group $resourceGroup --name $appName --slot staging --configuration-source $appName --output none
+if ($LASTEXITCODE -ne 0) { throw 'Slot creation failed.' }
+az webapp config appsettings set --resource-group $resourceGroup --name $appName --slot staging --slot-settings WORKSHOP_STAGE=staging --output none
+if ($LASTEXITCODE -ne 0) { throw 'Staging configuration failed.' }</pre>
+          <p>The new slot clones settings, not app content. It remains at the default zero traffic percentage while you validate its hostname directly.</p>
+          <h3>Step 2: Deploy Version 2</h3>
+          <ol><li>In VS Code, change <code>const string version = "1";</code> to <code>const string version = "2";</code> in <code>Program.cs</code>.</li><li>Save the file.</li><li>Publish and deploy the updated ZIP to <code>staging</code>.</li></ol>
+          <span class="code-label">PowerShell 7 / Azure CLI</span>
+          <pre class="code" data-lang="powershell">dotnet publish --configuration Release --output $publishDir
+if ($LASTEXITCODE -ne 0) { throw 'Publishing failed.' }
+Compress-Archive -Path (Join-Path $publishDir '*') -DestinationPath $package -Force
+az webapp deploy --resource-group $resourceGroup --name $appName --slot staging --src-path $package --type zip
+if ($LASTEXITCODE -ne 0) { throw 'Staging deployment failed.' }</pre>
+          <h3>Step 3: Validate and Swap</h3>
+          <ol><li>In the portal, copy the production default domain from the app's <strong>Overview</strong> page.</li><li>Open <strong>Deployment</strong> &gt; <strong>Deployment slots</strong>, select <strong>staging</strong>, and copy its default domain from its <strong>Overview</strong> page.</li><li>Replace both placeholders below and inspect both endpoints.</li></ol>
+          <span class="code-label">PowerShell 7</span>
+          <pre class="code" data-lang="powershell">$prodUrl = 'https://&lt;actual-production-hostname&gt;'
+$stagingUrl = 'https://&lt;actual-staging-hostname&gt;'
+Invoke-RestMethod "$prodUrl/"
+Invoke-RestMethod "$stagingUrl/"</pre>
+          <p>Before swapping, production should report version <code>1</code> and stage <code>production</code>; staging should report version <code>2</code> and stage <code>staging</code>. If either result differs, troubleshoot before proceeding.</p>
+          <ol start="4"><li>Swap the validated staging slot into production.</li></ol>
+          <span class="code-label">PowerShell 7 / Azure CLI</span>
+          <pre class="code" data-lang="powershell">az webapp deployment slot swap --resource-group $resourceGroup --name $appName --slot staging --target-slot production
+if ($LASTEXITCODE -ne 0) { throw 'Swap failed.' }
+Invoke-RestMethod "$prodUrl/"
+Invoke-RestMethod "$stagingUrl/"</pre>
+          <p>After the swap, production reports version <code>2</code> with stage <code>production</code>; staging reports version <code>1</code> with stage <code>staging</code>. Retry after the swap completes if the app is still restarting.</p>
+          <h3>Step 4: Stream Logs</h3>
+          <ol><li>Open the production app in the portal and select <strong>Monitoring</strong> &gt; <strong>App Service logs</strong>.</li><li>Under <strong>Application logging</strong>, select <strong>File System</strong> and save the configuration.</li><li>Select <strong>Monitoring</strong> &gt; <strong>Log stream</strong>.</li><li>Request the production root endpoint again in a separate tab or terminal.</li></ol>
+          <p>Look for the application's <code>Workshop request served for version 2</code> message. File-system logging is for the exercise; design durable logging separately for a production workload.</p>
+          <h3>Step 5: Roll Back</h3>
+          <ol><li>Run the same swap again to return version <code>1</code> to production.</li><li>Call both endpoints again.</li></ol>
+          <span class="code-label">PowerShell 7 / Azure CLI</span>
+          <pre class="code" data-lang="powershell">az webapp deployment slot swap --resource-group $resourceGroup --name $appName --slot staging --target-slot production
+if ($LASTEXITCODE -ne 0) { throw 'Rollback swap failed.' }
+Invoke-RestMethod "$prodUrl/"
+Invoke-RestMethod "$stagingUrl/"</pre>
+          <p>Production should again report version <code>1</code> and stage <code>production</code>; staging should report version <code>2</code> and stage <code>staging</code>. Your local source remains at version <code>2</code>.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/deploy-staging-slots" target="_blank" rel="noopener">Deployment slots and swaps</a>, <a href="https://learn.microsoft.com/azure/app-service/troubleshoot-diagnostic-logs" target="_blank" rel="noopener">Linux application logs and log stream</a></div>
+        </section>
+        <section id="test" class="section-card reveal"><h2>Test and Verify</h2><ul class="checklist"><li>The staging URL showed version <code>2</code> before the first swap.</li><li>Production showed version <code>2</code> after the first swap, and its stage remained <code>production</code>.</li><li>The log stream showed the application's version <code>2</code> request message.</li><li>After swapping back, production shows version <code>1</code> and staging shows version <code>2</code>.</li></ul></section>
+        <section id="troubleshoot" class="section-card reveal"><h2>Troubleshooting</h2><div class="table-wrap"><table><thead><tr><th>Symptom</th><th>Check</th></tr></thead><tbody>
+          <tr><td>Slot creation fails</td><td>Check the plan tier, quota, permissions, and whether a slot named <code>staging</code> already exists.</td></tr>
+          <tr><td>Version or stage is unexpected</td><td>Check the target of <code>az webapp deploy</code>, both actual hostnames, and the slot-specific setting. Wait for startup and retry.</td></tr>
+          <tr><td>No log message</td><td>Confirm Linux file-system application logging is saved, open the production log stream, and request the root endpoint again.</td></tr>
+        </tbody></table></div></section>
+        <section id="cleanup" class="section-card reveal"><h2>Cleanup and References</h2><p>Keep the app and slot for Lab 04. If you stop, delete only your dedicated resource group after replacing the placeholder.</p><span class="code-label">PowerShell 7 / Azure CLI</span><pre class="code" data-lang="powershell">az group delete --name 'rg-asw-&lt;suffix&gt;' --yes --no-wait</pre><p>The plan incurs charges until deletion completes; the slot shares its plan's resources.</p><div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/deploy-staging-slots" target="_blank" rel="noopener">Slots and rollback</a>, <a href="https://learn.microsoft.com/azure/azure-resource-manager/management/manage-resource-groups-portal" target="_blank" rel="noopener">Resource group cleanup</a></div></section>
+        <nav class="pager" aria-label="Lab pagination"><a class="prev" href="lab02-deploy-configure.html"><small>Previous</small><strong>&larr; Lab 02: Deploy and Configure</strong></a><a class="next" href="lab04-managed-identity.html"><small>Next</small><strong>Lab 04: Managed Identity and Key Vault &rarr;</strong></a></nav>
+      </main>
+      <aside class="toc" aria-label="Table of contents"><h3>On This Page</h3><a href="#scenario">Scenario</a><a href="#architecture">Architecture</a><a href="#prerequisites">Prerequisites</a><a href="#build">Build</a><a href="#test">Test and Verify</a><a href="#troubleshoot">Troubleshooting</a><a href="#cleanup">Cleanup</a></aside>
+    </div>
+  </div>
+  <script type="module" src="../assets/site.js"></script>
+</body>
+</html>

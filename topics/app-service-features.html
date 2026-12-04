@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>App Service Configuration and Features &middot; Azure App Service Workshop</title>
+  <meta name="description" content="Explore App Service configuration and features for deployment, runtime settings, security, networking, reliability, and operations." />
+  <script>(function(){var t=localStorage.getItem("workshop-theme");document.documentElement.setAttribute("data-theme",(t==="light"||t==="dark")?t:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));})();</script>
+  <link rel="icon" type="image/svg+xml" href="../images/azure/10035-icon-service-App-Services.svg" />
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body data-root=".." data-active="app-service-features">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../index.html">Home</a><span class="sep">/</span><span>Topics</span><span class="sep">/</span><span>App Service Configuration and Features</span></nav>
+    <header class="hero"><h1>App Service Configuration and Features</h1><p class="subtitle">Find the App Service settings and tools you need to deploy, configure, secure, and operate an app.</p><div class="badge-row"><span class="badge">Optional reference</span><span class="badge">L300</span><span class="badge">~15 min</span></div></header>
+    <div class="layout">
+      <main class="content">
+        <section id="what-is" class="section-card reveal">
+          <h2>How the Features Fit</h2>
+          <p>App Service hosts your web app; the <a href="app-service-plans.html">App Service plan</a> supplies its compute. App and slot settings configure how your workload runs, while deployment, security, networking, and monitoring features address different parts of its lifecycle.</p>
+          <div class="diagram-wrap"><pre class="mermaid">
+flowchart TD
+    PLAN[App Service plan] -->|Capacity| APP[Production app]
+    PLAN -->|Capacity| SLOT[Staging slot]
+    DEPLOY[Deployment Center] -->|Deploy| SLOT
+    SLOT -.->|Swap| APP
+    USER[User] --> AUTH[Authentication]
+    AUTH --> APP
+    APP --> SETTINGS[App settings]
+    APP --> ID[Managed identity]
+    ID --> SERVICE[(Azure service)]
+    class PLAN,APP,SLOT,DEPLOY,AUTH,ID azure
+    class USER external
+    class SETTINGS neutral
+    class SERVICE data
+          </pre></div>
+          <p class="diagram-caption">In this example, the app and slot share plan capacity. Authentication handles incoming requests; the managed identity can obtain tokens for a separately authorized Azure service. The swap and other depicted features are optional.</p>
+          <div class="legend"><div class="legend-item"><span class="swatch tone-gray"></span>User and configuration</div><div class="legend-item"><span class="swatch tone-blue"></span>App Service resources and features</div><div class="legend-item"><span class="swatch tone-teal"></span>External Azure dependency</div></div>
+          <div class="callout"><strong>Note:</strong> Availability and portal options vary by plan tier, operating system, and hosting configuration. Verify the requirements in the linked documentation before enabling a feature. This optional reference takes about 15 minutes beyond the four-hour workshop.</div>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/overview" target="_blank" rel="noopener">App Service overview</a>, <a href="https://learn.microsoft.com/azure/app-service/overview-hosting-plans" target="_blank" rel="noopener">App Service plans</a>, <a href="https://learn.microsoft.com/azure/app-service/overview-authentication-authorization" target="_blank" rel="noopener">Authentication</a>, <a href="https://learn.microsoft.com/azure/app-service/overview-managed-identity" target="_blank" rel="noopener">Managed identity</a></div>
+        </section>
+
+        <section id="deployment" class="section-card reveal">
+          <h2>Deployment and Background Work</h2>
+          <div class="cheat">
+            <div class="cheat-item tone-blue"><h3 id="deployment-slots">Deployment Slots</h3><p>Use <strong>Deployment slots</strong> to deploy and validate a candidate in a live staging app before a swap. Slots have separate hostnames but share plan capacity; decide which settings stay with each slot. See <a href="deployment-releases.html#how-it-works">release through a slot</a>.</p></div>
+            <div class="cheat-item tone-blue"><h3 id="deployment-center">Deployment Center</h3><p>Use <strong>Deployment Center</strong> to configure continuous deployment from a supported repository and build provider. Treat the resulting pipeline as part of your release process, including build and test checks.</p></div>
+            <div class="cheat-item tone-orange"><h3 id="webjobs">WebJobs</h3><p>Run background programs alongside the app, continuously or as triggered jobs that can run on a schedule. They use the app's plan capacity; continuous and scheduled jobs need <strong>Always On</strong>. Check runtime support: Alpine-based Linux containers aren't supported.</p></div>
+            <div class="cheat-item tone-purple"><h3 id="tasks">Tasks</h3><p>Use <strong>Tasks</strong> for supported resource-management automation templates, such as a monthly cost report. These create Logic Apps workflows; they are not WebJobs and can incur separate workflow charges. Available templates depend on the resource type.</p></div>
+          </div>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/deploy-staging-slots" target="_blank" rel="noopener">Deployment slots</a>, <a href="https://learn.microsoft.com/azure/app-service/deploy-continuous-deployment" target="_blank" rel="noopener">Deployment Center</a>, <a href="https://learn.microsoft.com/azure/app-service/webjobs-execution" target="_blank" rel="noopener">WebJobs execution</a>, <a href="https://learn.microsoft.com/azure/logic-apps/create-automation-tasks-azure-resources" target="_blank" rel="noopener">Automation tasks</a></div>
+        </section>
+
+        <section id="configuration" class="section-card reveal">
+          <h2>Runtime and Configuration</h2>
+          <h3 id="environment-variables">Environment Variables</h3>
+          <p>Under <strong>Settings</strong> &gt; <strong>Environment variables</strong>, the <strong>App settings</strong> and <strong>Connection strings</strong> tabs both reach your app as environment variables. Changes restart the app. Select <strong>Deployment slot setting</strong> for values that must stay with a slot during a swap. See <a href="configuration-identity.html#settings">application settings</a>.</p>
+
+          <h3 id="connection-strings">Connection Strings</h3>
+          <p>On the <strong>Connection strings</strong> tab, <strong>Add</strong> opens <strong>Add/Edit connection string</strong> with four fields:</p>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Field</th><th>What it controls</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Name</strong></td><td>The key your app reads. It becomes the suffix of the environment variable.</td></tr>
+              <tr><td><strong>Value</strong></td><td>The connection string, hidden by default in the portal. It can be a <a href="#key-vault-variables">Key Vault reference</a> instead of a literal secret.</td></tr>
+              <tr><td><strong>Type</strong></td><td>The connection type. It selects the environment variable prefix.</td></tr>
+              <tr><td><strong>Deployment slot setting</strong></td><td>Keeps the value with the current slot instead of moving it during a swap.</td></tr>
+            </tbody>
+          </table></div>
+          <p>Each <strong>Type</strong> maps to a prefix. A connection string named <code>Orders</code> with type <strong>SQLAzure</strong> appears at runtime as <code>SQLAZURECONNSTR_Orders</code>.</p>
+          <div class="table-wrap"><table>
+            <thead><tr><th><strong>Type</strong> in the portal</th><th>Service</th><th>Environment variable prefix</th></tr></thead>
+            <tbody>
+              <tr><td><strong>MySQL</strong></td><td>MySQL</td><td><code>MYSQLCONNSTR_</code></td></tr>
+              <tr><td><strong>SQLServer</strong></td><td>SQL Server</td><td><code>SQLCONNSTR_</code></td></tr>
+              <tr><td><strong>SQLAzure</strong></td><td>Azure SQL</td><td><code>SQLAZURECONNSTR_</code></td></tr>
+              <tr><td><strong>PostgreSQL</strong></td><td>PostgreSQL</td><td><code>POSTGRESQLCONNSTR_</code></td></tr>
+              <tr><td><strong>Custom</strong></td><td>Any other connection</td><td><code>CUSTOMCONNSTR_</code></td></tr>
+              <tr><td><strong>Notification Hub</strong></td><td>Azure Notification Hubs</td><td><code>NOTIFICATIONHUBCONNSTR_</code></td></tr>
+              <tr><td><strong>Service Bus</strong></td><td>Azure Service Bus</td><td><code>SERVICEBUSCONNSTR_</code></td></tr>
+              <tr><td><strong>Event Hub</strong></td><td>Azure Event Hubs</td><td><code>EVENTHUBCONNSTR_</code></td></tr>
+              <tr><td><strong>Document Db</strong></td><td>Azure Cosmos DB</td><td><code>DOCDBCONNSTR_</code></td></tr>
+              <tr><td><strong>Redis Cache</strong></td><td>Azure Cache for Redis</td><td><code>REDISCACHECONNSTR_</code></td></tr>
+            </tbody>
+          </table></div>
+          <div class="cheat">
+            <div class="cheat-item tone-blue"><h3>.NET Apps</h3><p>Connection strings work like <code>&lt;connectionStrings&gt;</code> in <code>Web.config</code>; App Service values override the file. For PostgreSQL, Notification Hub, Service Bus, Event Hub, Document Db, and Redis Cache, choose <strong>Custom</strong> to avoid a known .NET configuration-provider issue.</p></div>
+            <div class="cheat-item tone-gray"><h3>Other Stacks</h3><p>Prefer app settings, because connection strings need the prefixed key. Use a connection string when you want a supported database included in a custom App Service backup.</p></div>
+            <div class="cheat-item tone-green"><h3>Prefer No Secret</h3><p>Connection strings are encrypted at rest, but a secret is still a secret. Prefer managed identity connections where the service supports them.</p></div>
+          </div>
+
+          <h3 id="key-vault-variables">Environment Variables from Key Vault</h3>
+          <p>To source an app setting or connection string from Azure Key Vault, set its <strong>Value</strong> to a Key Vault reference instead of the secret. Your code reads the same variable name; no code change is required.</p>
+          <ol>
+            <li>Enable a managed identity for the app under <a href="#identity"><strong>Identity</strong></a>.</li>
+            <li>Grant that identity read access to secrets: <strong>Key Vault Secrets User</strong> for an Azure RBAC vault, or the <strong>Get</strong> secret permission for an access-policy vault.</li>
+            <li>On <strong>Environment variables</strong>, add or edit the setting and enter the reference as its <strong>Value</strong>. Select <strong>Apply</strong> in the dialog, then <strong>Apply</strong> on the page.</li>
+            <li>Open the setting again and confirm its status reports that the reference is resolved.</li>
+          </ol>
+          <span class="code-label">Key Vault reference value</span>
+          <pre class="code" data-lang="text">@Microsoft.KeyVault(SecretUri=https://&lt;vault-name&gt;.vault.azure.net/secrets/&lt;secret-name&gt;)
+@Microsoft.KeyVault(VaultName=&lt;vault-name&gt;;SecretName=&lt;secret-name&gt;)</pre>
+          <p>Omit the version to use the latest secret version. See <a href="configuration-identity.html#key-vault">Key Vault references</a> for the resolution flow, rotation, slots, and troubleshooting, and practice it in <a href="../labs/lab04-managed-identity.html">Lab 04</a>.</p>
+
+          <h3>General Settings</h3>
+          <p>Under <strong>Configuration</strong>, <strong>General settings</strong> includes options such as <strong>Always On</strong> and <strong>Web sockets</strong>. The other tabs address <a href="#stack-settings">stack settings</a>, <a href="#health-check">Health check</a>, <a href="#path-mappings">path mappings</a>, and <a href="#error-pages">error pages</a>. Available controls depend on your operating system and hosting configuration.</p>
+          <div class="callout warning"><strong>Important:</strong> Never put real secrets in source code, logs, screenshots, or sample values. Plan restarts and slot behavior before changing production settings.</div>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/configure-common" target="_blank" rel="noopener">App settings, connection strings, and general settings</a>, <a href="https://learn.microsoft.com/azure/app-service/app-service-key-vault-references" target="_blank" rel="noopener">Key Vault references</a></div>
+        </section>
+
+        <section id="stack-settings" class="section-card reveal">
+          <h2>Stack Settings</h2>
+          <p>In <strong>Configuration</strong> &gt; <strong>Stack settings</strong>, distinguish the runtime you select, the cadence of platform runtime updates, and the command that starts your app.</p>
+          <div class="cheat">
+            <div class="cheat-item tone-orange"><h3 id="platform-release-setting">Platform Release Setting</h3><p>Under <strong>Platform release channel</strong>, <strong>Platform release setting</strong> controls runtime patch update timing on Linux App Service. It does not select your application's release or replace deployment slots.</p></div>
+            <div class="cheat-item tone-blue"><h3 id="stack-selection">Stack Selection</h3><p><strong>Stack</strong> selects the language runtime, such as .NET, and <strong>Version</strong> selects an available runtime version. Match these to your application's tested requirements; a newer dropdown entry is not proof that your app is compatible.</p></div>
+            <div class="cheat-item tone-green"><h3 id="startup-command">Startup Command</h3><p>For Linux apps, <strong>Startup command</strong> is an optional command run as part of container startup. Use it when your app needs a custom launch command rather than the runtime's default startup behavior. It is not a build or deployment command.</p></div>
+          </div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Platform release setting</th><th>Update cadence</th><th>How to Choose</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Latest</strong></td><td>Runtime patches arrive as soon as available.</td><td>Use when immediate access to the newest fixes is required; not generally recommended for production.</td></tr>
+              <tr><td><strong>Standard (default)</strong></td><td>Updates follow the standard release cadence.</td><td>Recommended for most production apps.</td></tr>
+              <tr><td><strong>Extended</strong></td><td>Typically stays one release behind Standard.</td><td>Use when you need extra validation time before adopting a runtime patch.</td></tr>
+            </tbody>
+          </table></div>
+          <div class="takeaway"><h3>Key takeaway</h3><p><strong>Stack selection</strong> chooses what runs your app. <strong>Platform release setting</strong> controls runtime patch cadence on Linux. <strong>Startup command</strong> controls how the app starts. Test runtime and startup changes before using them in production.</p></div>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/configure-common" target="_blank" rel="noopener">Language stack and startup settings</a>, <a href="https://learn.microsoft.com/azure/app-service/overview-patch-os-runtime" target="_blank" rel="noopener">Runtime patching and platform release channels</a></div>
+        </section>
+
+        <section id="path-mappings" class="section-card reveal">
+          <h2>Path Mappings</h2>
+          <p>Under <strong>Configuration</strong> &gt; <strong>Path mappings</strong>, <strong>Mount Storage</strong> attaches external Azure Storage at a path your app can access. This is different from mapping an incoming URL to a Windows virtual directory.</p>
+          <div class="cheat">
+            <div class="cheat-item tone-teal"><h3>Storage Mounts</h3><p>Use <strong>Add storage mount</strong> to define a named mount, its <strong>Mount path</strong>, storage <strong>Type</strong>, <strong>Account name</strong>, and <strong>Share name</strong> or container. Review <strong>Deployment slot setting</strong> so each environment uses the intended storage.</p><p>Azure Files supports read/write mounts. Linux apps also support read-only Azure Blob mounts; Windows code apps and Windows containers do not support Blob mounts. You can configure up to five mount points per app.</p></div>
+            <div class="cheat-item tone-gray"><h3>Windows Virtual Paths</h3><p>For Windows apps, virtual applications and directories map URL paths to physical paths, and handler mappings select IIS script processors. Linux apps do not support this Windows virtual-directory mapping; storage mounts are a separate capability.</p></div>
+          </div>
+          <div class="callout warning"><strong>Important:</strong> Adding, editing, or deleting a storage mount restarts the app. Mounted storage is billed separately and is not included in App Service backups; protect and back it up separately. Verify storage credentials and network reachability.</div>
+          <p>Storage support and mount limits verified against Microsoft Learn on <time datetime="2026-12-03">2026-12-03</time>.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/configure-connect-to-azure-storage" target="_blank" rel="noopener">Storage mount support, configuration, and limitations</a>, <a href="https://learn.microsoft.com/azure/app-service/configure-common" target="_blank" rel="noopener">Windows virtual paths and handler mappings</a></div>
+        </section>
+
+        <section id="error-pages" class="section-card reveal">
+          <h2>Error Pages</h2>
+          <p>Under <strong>Configuration</strong> &gt; <strong>Error pages</strong>, provide a custom HTML document instead of a standard platform error page. This feature requires an App Service Premium SKU; its controls are disabled on unsupported tiers.</p>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Status code</th><th>Platform error</th></tr></thead>
+            <tbody>
+              <tr><td><code>403</code></td><td>Access restrictions</td></tr>
+              <tr><td><code>502</code></td><td>Gateway errors</td></tr>
+              <tr><td><code>503</code></td><td>Service unavailable</td></tr>
+            </tbody>
+          </table></div>
+          <p><strong>Browse</strong> selects the HTML file for each supported status code. The file must be smaller than 10 KB. Use a clear message without internal diagnostics or secrets; this setting does not customize every HTTP error code.</p>
+          <div class="callout warning"><strong>Important:</strong> By default, custom pages cover front-end failures only. <strong>Apply to all requests</strong> also replaces application-generated error pages for the matching status code, overriding the application's existing error page.</div>
+          <p>SKU requirement and file-size limit verified against Microsoft Learn on <time datetime="2026-12-03">2026-12-03</time>.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/configure-error-pages" target="_blank" rel="noopener">Custom error pages and request scope</a></div>
+        </section>
+
+        <section id="access" class="section-card reveal">
+          <h2>Authentication and Access</h2>
+
+          <h3 id="authentication">Authentication</h3>
+          <p><strong>Authentication</strong> enables built-in authentication, sometimes called Easy Auth. A platform middleware component runs beside your app, signs users in with a federated identity provider, validates and refreshes tokens, manages the session, and injects identity information into request headers before your code runs.</p>
+          <div class="diagram-wrap"><pre class="mermaid">
+flowchart LR
+    U[User or client] --> MW[Auth middleware]
+    MW <-->|Sign in| IDP[Identity provider]
+    MW -->|Identity headers| APP[Your app code]
+    class U external
+    class MW,APP azure
+    class IDP accent
+          </pre></div>
+          <p class="diagram-caption">Every request passes through the middleware before your app handles it.</p>
+          <p>Select <strong>Add identity provider</strong>. On the <strong>Basics</strong> tab, choose an <strong>Identity provider</strong>; you can configure more than one. Each configured provider exposes its own sign-in endpoint.</p>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Identity provider</th><th>Signs in</th><th>Sign-in endpoint</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Microsoft</strong></td><td>Microsoft Entra and Microsoft identities; call Microsoft APIs such as Microsoft Graph</td><td><code>/.auth/login/aad</code></td></tr>
+              <tr><td><strong>Apple</strong> (preview)</td><td>Apple users</td><td><code>/.auth/login/apple</code></td></tr>
+              <tr><td><strong>Facebook</strong></td><td>Facebook users</td><td><code>/.auth/login/facebook</code></td></tr>
+              <tr><td><strong>GitHub</strong></td><td>GitHub users</td><td><code>/.auth/login/github</code></td></tr>
+              <tr><td><strong>Google</strong></td><td>Google users</td><td><code>/.auth/login/google</code></td></tr>
+              <tr><td><strong>Twitter</strong> (X)</td><td>X users; Microsoft Learn now names this provider X</td><td><code>/.auth/login/x</code></td></tr>
+              <tr><td><strong>OpenID Connect</strong></td><td>Users of any OpenID Connect provider you register</td><td><code>/.auth/login/&lt;provider-name&gt;</code></td></tr>
+            </tbody>
+          </table></div>
+          <div class="cheat">
+            <div class="cheat-item tone-purple"><h3>Permissions Tab</h3><p>For a Microsoft workforce configuration, <strong>Permissions</strong> adds Microsoft Graph permissions the app needs to its app registration. You can change them later.</p></div>
+            <div class="cheat-item tone-orange"><h3>Unauthenticated Requests</h3><p><strong>Action to take when request is not authenticated</strong> either requires sign-in with a configured provider or allows anonymous requests so your code decides. Built-in authentication also redirects requests to HTTPS.</p></div>
+            <div class="cheat-item tone-green"><h3>Separate Registrations</h3><p>Use separate app registrations for separate deployment slots so permissions and consent don't leak between environments. Enforce your app's own authorization rules; signing in is not authorization.</p></div>
+          </div>
+
+          <h3 id="identity">Identity</h3>
+          <p><strong>Identity</strong> gives the app a managed identity in Microsoft Entra ID so it can request tokens for Azure services without a credential in code. The blade has two tabs, <strong>System assigned</strong> and <strong>User assigned</strong>.</p>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Property</th><th><strong>System assigned</strong></th><th><strong>User assigned</strong></th></tr></thead>
+            <tbody>
+              <tr><td>Creation</td><td>Turned on with <strong>Status</strong> = <strong>On</strong> on the app or slot</td><td>Created as a standalone Azure resource, then added to the app</td></tr>
+              <tr><td>Lifecycle</td><td>Deleted with the app or slot</td><td>Independent; must be deleted explicitly</td></tr>
+              <tr><td>How many per app</td><td>One</td><td>Several</td></tr>
+              <tr><td>Sharing</td><td>Only this app or slot can use it</td><td>One identity can be assigned to several resources</td></tr>
+              <tr><td>Pre-authorization</td><td>Exists only after you enable it, so grant roles afterward</td><td>Grant roles before the app exists, useful when a setting needs a secret at creation</td></tr>
+              <tr><td>Fits</td><td>A workload contained in one app</td><td>Shared access, pre-provisioned access, or an identity that outlives redeployments</td></tr>
+            </tbody>
+          </table></div>
+          <div class="diagram-wrap"><pre class="mermaid">
+flowchart TD
+    subgraph SYS[System assigned]
+        A1[App A] --> S1[Identity A]
+        A2[App B] --> S2[Identity B]
+    end
+    subgraph USR[User assigned]
+        B1[App C] --> UI[Shared identity]
+        B2[App D] --> UI
+    end
+    S1 --> KV[(Key Vault)]
+    S2 --> KV
+    UI --> KV
+    class A1,A2,B1,B2 azure
+    class S1,S2 success
+    class UI accent
+    class KV data
+          </pre></div>
+          <p class="diagram-caption">Green: one identity per app, lifecycle bound to that app. Purple: one standalone identity shared by several apps. Teal: the resource both are authorized to reach.</p>
+          <p>After you set <strong>Status</strong> to <strong>On</strong>, the <strong>System assigned</strong> tab shows the <strong>Object (principal) ID</strong> of the identity's service principal. Use <strong>Azure role assignments</strong> to grant it access. Identity configuration is specific to each slot; a staging slot has its own system-assigned identity named <code>&lt;app-name&gt;/slots/&lt;slot-name&gt;</code>.</p>
+          <div class="callout"><strong>Tip:</strong> Microsoft Entra documentation recommends user-assigned identities for Microsoft services because they are provisioned independently and can be reused. Key Vault references use the system-assigned identity by default; set <code>keyVaultReferenceIdentity</code> to use a user-assigned one. See <a href="configuration-identity.html#identity">Managed Identity</a>.</div>
+          <div class="callout warning"><strong>Important:</strong> Grant each identity only the roles it needs at the narrowest scope. A shared user-assigned identity gives every app that uses it the same access. Managed identities don't support cross-tenant moves; re-create them and update role assignments after a directory move.</div>
+
+          <h3>Other Access Controls</h3>
+          <div class="cheat">
+            <div class="cheat-item tone-orange"><h3 id="cors">CORS</h3><p>Use <strong>CORS</strong> to control which origins may make cross-origin browser requests to your app. It is not authentication or a network firewall. Choose App Service CORS or application CORS: the App Service policy takes precedence when both are configured.</p></div>
+            <div class="cheat-item tone-teal"><h3 id="service-connector">Service Connector</h3><p>Use <strong>Service Connector</strong> to configure a connection from your app to a supported Azure service, including connection settings and an authentication method. Prefer managed identity where supported, and verify permissions, networking, and how your app consumes the settings.</p></div>
+          </div>
+          <div class="takeaway"><h3>Key takeaway</h3><p>Authentication addresses callers coming <em>into</em> the app. Managed identity identifies the app when it accesses supported services <em>outbound</em>; it does not itself sign users in.</p></div>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/overview-authentication-authorization" target="_blank" rel="noopener">Authentication and identity providers</a>, <a href="https://learn.microsoft.com/azure/app-service/configure-authentication-provider-aad" target="_blank" rel="noopener">Microsoft Entra sign-in and permissions</a>, <a href="https://learn.microsoft.com/azure/app-service/overview-managed-identity" target="_blank" rel="noopener">Managed identities in App Service</a>, <a href="https://learn.microsoft.com/entra/identity/managed-identities-azure-resources/overview" target="_blank" rel="noopener">System-assigned vs. user-assigned identities</a>, <a href="https://learn.microsoft.com/azure/app-service/app-service-web-tutorial-rest-api" target="_blank" rel="noopener">CORS</a>, <a href="https://learn.microsoft.com/azure/service-connector/quickstart-portal-app-service-connection" target="_blank" rel="noopener">Service Connector</a></div>
+        </section>
+
+        <section id="networking" class="section-card reveal">
+          <h2>Domains, Certificates, and Networking</h2>
+          <div class="cheat">
+            <div class="cheat-item tone-blue"><h3 id="custom-domains">Custom Domains</h3><p>Use <strong>Custom domains</strong> to validate and map a DNS name you control to the app. A domain mapping and an HTTPS certificate binding are separate decisions.</p></div>
+            <div class="cheat-item tone-green"><h3 id="certificates">Certificates</h3><p>Use <strong>Certificates</strong> to add a supported managed, imported, or uploaded certificate. Bind a suitable private certificate to the custom domain for HTTPS, and check issuance and renewal requirements for your DNS configuration.</p></div>
+            <div class="cheat-item tone-blue"><h3 id="networking-features">Networking</h3><p>Use <strong>Networking</strong> to review inbound access and outbound connectivity. Private endpoints address inbound access; virtual network integration addresses outbound connectivity. Review DNS and public access separately in <a href="networking-security.html#directions">Networking and Security</a>.</p></div>
+          </div>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/app-service-web-tutorial-custom-domain" target="_blank" rel="noopener">Custom domains</a>, <a href="https://learn.microsoft.com/azure/app-service/configure-ssl-certificate" target="_blank" rel="noopener">Certificates</a>, <a href="https://learn.microsoft.com/azure/app-service/networking-features" target="_blank" rel="noopener">Networking features</a></div>
+        </section>
+
+        <section id="reliability" class="section-card reveal">
+          <h2>Health, Instances, and Backups</h2>
+          <h3 id="health-check">Health Check</h3>
+          <p>The <strong>Health check</strong> view shows <strong>Runtime status</strong> and the controls below. Depending on the portal view, you can find it under <strong>Configuration</strong> or <strong>Monitoring</strong>. For the availability design, see <a href="scaling-reliability.html#health">Health Checks</a>.</p>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Control</th><th>What It Means</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Health check</strong></td><td>Enables probing of an endpoint implemented by your app; it does not create that endpoint.</td></tr>
+              <tr><td><strong>Health probe path</strong></td><td>An existing relative path such as <code>/health</code>. There is no default path. Return HTTP <code>200</code>&ndash;<code>299</code> only when the instance is ready and its critical dependencies are usable; redirects are not followed.</td></tr>
+              <tr><td><strong>Load balancing threshold (minutes)</strong></td><td>Controls how many consecutive failed probes mark an instance unhealthy. Probes run once per minute; the default is 10 failures, configurable from 2 to 10 through <code>WEBSITE_HEALTHCHECK_MAXPINGFAILURES</code>. This is not a request timeout.</td></tr>
+              <tr><td><strong>Diagnostic collection</strong></td><td>For Windows apps, adds an auto-heal rule to capture a memory dump when an instance becomes unhealthy and save it to a storage account in the app's region. This changes existing auto-heal configuration; review existing rules first.</td></tr>
+            </tbody>
+          </table></div>
+          <div class="callout warning"><strong>Important:</strong> Health check configuration changes restart the app. With only one active instance, an unhealthy instance is not removed from load balancing. On eligible plans it can be replaced after an hour of continuous unhealthy probes, subject to replacement limits and the health of other apps sharing the worker. Use at least two active app replicas for rerouting; a larger plan alone is not enough if per-app scaling caps the app at one.</div>
+          <p>Health check timings and configuration limits verified against Microsoft Learn on <time datetime="2026-12-03">2026-12-03</time>.</p>
+          <div class="cheat">
+            <div class="cheat-item tone-orange"><h3 id="instances">Instances</h3><p>After Health check is enabled, its <strong>Instances</strong> tab shows the status of each app instance and can restart an app process. Replacing a worker is different: it affects other apps sharing that plan instance.</p></div>
+            <div class="cheat-item tone-teal"><h3 id="backups">Backups</h3><p>Review automatic and custom <strong>Backups</strong> and test restoration. Custom backups require a storage account. Do not assume every database is included; plan and test database-native backup and recovery separately.</p></div>
+          </div>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/monitor-instances-health-check" target="_blank" rel="noopener">Health check and instances</a>, <a href="https://learn.microsoft.com/azure/app-service/manage-backup" target="_blank" rel="noopener">Back up and restore an app</a></div>
+        </section>
+
+        <section id="operations" class="section-card reveal">
+          <h2>Testing and Operations</h2>
+          <div class="cheat">
+            <div class="cheat-item tone-orange"><h3 id="load-testing">Load Testing</h3><p>Use <strong>Load testing</strong> with Azure Load Testing to simulate traffic against the app or a slot and compare response times, errors, and resource metrics. Check costs and obtain authorization; a staging test can still consume shared plan capacity and stress shared dependencies.</p></div>
+            <div class="cheat-item tone-gray"><h3 id="resource-health">Resource Health</h3><p><strong>Resource health</strong> reports current and past events affecting an Azure resource, including platform and non-platform events. Use it alongside app Health check and telemetry; it does not replace testing the application's response.</p></div>
+            <div class="cheat-item tone-green"><h3 id="advisor-recommendations">Advisor Recommendations</h3><p><strong>Advisor recommendations</strong> suggest improvements based on resource configuration and usage, including reliability, security, performance, and cost. Evaluate each recommendation against your workload before applying it.</p></div>
+            <div class="cheat-item tone-blue"><h3 id="advanced-tools">Advanced Tools</h3><p><strong>Advanced Tools</strong> opens Kudu, the companion deployment and diagnostic service. It can expose environment information, logs, and a command console. Limit access and protect its SCM endpoint; capabilities differ by hosting environment.</p></div>
+            <div class="cheat-item tone-blue"><h3 id="ssh">SSH</h3><p><strong>SSH</strong> opens an authenticated shell in a running supported app container for troubleshooting. The Linux browser terminal requires Bash; the app and Kudu containers are separate environments. Access also depends on SCM permissions and network reachability.</p></div>
+          </div>
+          <div class="callout danger"><strong>Avoid:</strong> Do not expose secrets while using diagnostic tools or run load tests against shared production dependencies without approval.</div>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-testing/load-testing/concept-load-test-app-service" target="_blank" rel="noopener">App Service load testing</a>, <a href="https://learn.microsoft.com/azure/service-health/resource-health-overview" target="_blank" rel="noopener">Resource Health</a>, <a href="https://learn.microsoft.com/azure/advisor/advisor-overview" target="_blank" rel="noopener">Azure Advisor</a>, <a href="https://learn.microsoft.com/azure/app-service/resources-kudu" target="_blank" rel="noopener">Kudu</a>, <a href="https://learn.microsoft.com/azure/app-service/configure-linux-open-ssh-session" target="_blank" rel="noopener">Container shell access</a></div>
+        </section>
+
+        <section id="next" class="section-card reveal">
+          <h2>Next Steps</h2>
+          <p>Explore <a href="deployment-releases.html">Deployment and Releases</a>, <a href="configuration-identity.html">Configuration and Identity</a>, and <a href="monitoring.html">Monitoring</a>. Practice settings in <a href="../labs/lab02-deploy-configure.html">Lab 02</a>, slots in <a href="../labs/lab03-release-observe.html">Lab 03</a>, and managed identity in <a href="../labs/lab04-managed-identity.html">Lab 04</a>.</p>
+        </section>
+        <nav class="pager" aria-label="Workshop pagination"><a class="prev" href="hosting-isolation.html"><small>Previous</small><strong>&larr; Hosting and Isolation</strong></a><a class="next" href="deployment-releases.html"><small>Next</small><strong>Deployment and Releases &rarr;</strong></a></nav>
+      </main>
+      <aside class="toc" aria-label="Table of contents"><h3>On This Page</h3><a href="#what-is">How the Features Fit</a><a href="#deployment">Deployment and Background Work</a><a href="#configuration">Runtime and Configuration</a><a href="#stack-settings">Stack Settings</a><a href="#path-mappings">Path Mappings</a><a href="#error-pages">Error Pages</a><a href="#access">Authentication and Access</a><a href="#networking">Domains and Networking</a><a href="#reliability">Health, Instances, and Backups</a><a href="#operations">Testing and Operations</a><a href="#next">Next Steps</a></aside>
+    </div>
+  </div>
+  <script type="module" src="../assets/site.js"></script>
+</body>
+</html>

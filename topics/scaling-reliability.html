@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scaling and Reliability &middot; Azure App Service Workshop</title>
+  <meta name="description" content="Plan App Service vertical and horizontal scaling, health checks, zone redundancy, and multi-region deployment with replicated data." />
+  <script>(function(){var t=localStorage.getItem("workshop-theme");document.documentElement.setAttribute("data-theme",(t==="light"||t==="dark")?t:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));})();</script>
+  <link rel="icon" type="image/svg+xml" href="../images/azure/10035-icon-service-App-Services.svg" />
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body data-root=".." data-active="scaling-reliability">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../index.html">Home</a><span class="sep">/</span><span>Topics</span><span class="sep">/</span><span>Scaling and Reliability</span></nav>
+    <header class="hero"><h1>Scaling and Reliability</h1><p class="subtitle">Align capacity, health checks, and recovery with the behavior of your workload.</p><div class="badge-row"><span class="badge">Operations</span><span class="badge">L300</span><span class="badge">~10 min</span></div></header>
+    <div class="layout">
+      <main class="content">
+        <section id="scaling" class="section-card reveal">
+          <h2>Two Scaling Dimensions</h2>
+          <div class="diagram-wrap"><pre class="mermaid">
+flowchart LR
+    LOAD[Workload demand] --> CHOICE{What is short?}
+    CHOICE -->|Per-worker resources| UP[Scale up: bigger tier]
+    CHOICE -->|Concurrent capacity| OUT[Scale out: more instances]
+    UP --> CHECK[Check dependencies and cost]
+    OUT --> CHECK
+    class LOAD external
+    class CHOICE,CHECK neutral
+    class UP,OUT warning
+          </pre></div>
+          <p class="diagram-caption">Scale up changes the size of every worker; scale out changes how many workers run.</p>
+          <div class="cheat">
+            <div class="cheat-item tone-blue"><h3>Vertical (scale up)</h3><p>Change the plan's pricing tier to get more CPU, memory, or disk per instance, or features such as slots, autoscale, and zone redundancy.</p></div>
+            <div class="cheat-item tone-orange"><h3>Horizontal (scale out)</h3><p>Change the number of VM instances that run the plan's apps. Use it to absorb traffic changes.</p></div>
+          </div>
+          <p>Both operations apply to the <a href="app-service-plans.html">App Service plan</a>, so they affect every app in that plan. Neither requires a code change or redeployment.</p>
+        </section>
+        <section id="vertical" class="section-card reveal">
+          <h2>Vertical Scaling (Scale Up)</h2>
+          <p>Scale up by selecting a different pricing tier or instance size on the plan's <strong>Scale up</strong> page. The change takes seconds to apply and affects all apps in the plan.</p>
+          <div class="diagram-wrap"><pre class="mermaid">
+flowchart TD
+    subgraph BEFORE[Before: smaller tier]
+        B1[Instance 1: small]
+        B2[Instance 2: small]
+    end
+    subgraph AFTER[After: larger tier]
+        A1[Instance 1: large]
+        A2[Instance 2: large]
+    end
+    BEFORE ==>|Change tier| AFTER
+    AFTER -.-> RESTART[App restart possible]
+    AFTER -.-> FEAT[Tier features unlocked]
+    class B1,B2 neutral
+    class A1,A2 azure
+    class RESTART warning
+    class FEAT success
+          </pre></div>
+          <p class="diagram-caption">The instance count stays the same; every instance gets more CPU, memory, and disk.</p>
+          <div class="legend"><div class="legend-item"><span class="swatch tone-gray"></span>Original instance size</div><div class="legend-item"><span class="swatch tone-blue"></span>Larger instance size</div><div class="legend-item"><span class="swatch tone-orange"></span>Side effect to plan for</div><div class="legend-item"><span class="swatch tone-green"></span>Benefit gained</div></div>
+          <ul>
+            <li><strong>Use it to unlock capacity or features:</strong> more memory for a large in-process cache, a tier that supports deployment slots or autoscale, or a Premium v2&ndash;v4 tier for zone redundancy.</li>
+            <li><strong>Treat it as a planned change:</strong> scaling up or down changes CPU and memory on each instance and can restart the app. Choose a tier and size that handle typical load, then scale out and in for traffic changes.</li>
+            <li><strong>Scale dependencies separately:</strong> a larger plan does not scale Azure SQL Database, Azure Storage, or other resources the app calls.</li>
+          </ul>
+          <div class="callout warning"><strong>Important:</strong> Do not use scale up or scale down as an autoscaling mechanism. The restart it can trigger is a transient fault for your users.</div>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/manage-scale-up" target="_blank" rel="noopener">Scale up an app in App Service</a>, <a href="https://learn.microsoft.com/azure/reliability/reliability-app-service#resilience-to-transient-faults" target="_blank" rel="noopener">Resilience to transient faults</a></div>
+        </section>
+        <section id="horizontal" class="section-card reveal">
+          <h2>Horizontal Scaling (Scale Out)</h2>
+          <p>Scale out adds VM instances to the plan. Basic, Standard, and Premium plans scale out to as many as 3, 10, and 30 instances, respectively. App Service Environment in the Isolated tier scales to 100 instances.</p>
+          <div class="diagram-wrap"><pre class="mermaid">
+flowchart LR
+    USERS[Users] --> LB[App Service front ends]
+    LB --> I1[Instance 1]
+    LB --> I2[Instance 2]
+    LB -.-> I3[New instance 3]
+    LB -.-> I4[New instance 4]
+    SIGNAL[Metrics or HTTP load] --> ENGINE{Autoscale or automatic}
+    ENGINE -->|Add instances| I3
+    ENGINE -->|Add instances| I4
+    I1 --> STATE[(External session state)]
+    I4 --> STATE
+    class USERS external
+    class LB,I1,I2 azure
+    class I3,I4 success
+    class SIGNAL,ENGINE warning
+    class STATE data
+          </pre></div>
+          <p class="diagram-caption">Instance size stays the same; the load balancer spreads requests across more instances that share external state.</p>
+          <div class="legend"><div class="legend-item"><span class="swatch tone-blue"></span>Existing instances</div><div class="legend-item"><span class="swatch tone-green"></span>Instances added by scale-out</div><div class="legend-item"><span class="swatch tone-orange"></span>Scaling trigger and engine</div><div class="legend-item"><span class="swatch tone-teal"></span>Shared state store</div></div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Capability</th><th>Manual</th><th>Autoscale</th><th>Automatic scaling</th></tr></thead>
+            <tbody>
+              <tr><td>Available tiers</td><td>Basic and up</td><td>Standard and up</td><td>Premium v2&ndash;v4</td></tr>
+              <tr><td>Scaling trigger</td><td>You set the count</td><td>Metric rules and schedules</td><td>Incoming HTTP traffic</td></tr>
+              <tr><td>Scope</td><td>Plan</td><td>Plan</td><td>Plan, with per-app limits</td></tr>
+              <tr><td>Always-ready and prewarmed instances</td><td>No</td><td>No</td><td>Yes</td></tr>
+              <tr><td>ARR affinity</td><td>On by default</td><td>On unless disabled</td><td>Disable manually</td></tr>
+            </tbody>
+          </table></div>
+          <ul>
+            <li><strong>Enable only one method</strong> per plan. Use autoscale for CPU, memory, queue-length, custom-metric, or schedule-based scaling. Use automatic scaling when HTTP traffic should drive the decision without rules.</li>
+            <li><strong>Every app runs on every instance by default.</strong> Use per-app scaling or the automatic-scaling per-app maximum when one app in a shared plan needs a different instance count.</li>
+            <li><strong>Design for statelessness.</strong> Keep session state in an external store so that any instance can serve any request, and disable ARR affinity when the app does not need sticky sessions.</li>
+            <li><strong>Protect downstream services.</strong> Set a maximum instance count so that scale-out does not exhaust database connections or throughput.</li>
+          </ul>
+          <div class="callout"><strong>Note:</strong> Automatic scaling does not apply to deployment slot traffic. You are billed per second for every instance, including prewarmed instances.</div>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/azure-monitor/autoscale/autoscale-overview" target="_blank" rel="noopener">Azure Monitor autoscale</a>, <a href="https://learn.microsoft.com/azure/app-service/manage-automatic-scaling" target="_blank" rel="noopener">App Service automatic scaling</a>, <a href="https://learn.microsoft.com/azure/app-service/manage-scale-per-app" target="_blank" rel="noopener">Per-app scaling</a></div>
+        </section>
+        <section id="health" class="section-card reveal">
+          <h2>Health Checks</h2>
+          <p>App Service Health check pings a path you configure and can remove unhealthy instances from the load balancer. The path should return a successful response only when the instance is ready to serve requests and its critical dependencies are usable.</p>
+          <p>Use at least two active app replicas to benefit fully from rerouting, and verify any per-app scaling limit. The workshop's simple <code>/health</code> endpoint demonstrates an HTTP response only; it is not a production readiness check.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/monitor-instances-health-check" target="_blank" rel="noopener">Health check behavior and configuration</a></div>
+        </section>
+        <section id="zone-redundancy" class="section-card reveal">
+          <h2>Zone Redundancy</h2>
+          <p>Availability zones are physically separate groups of datacenters in a region. A zone-redundant plan distributes its instances across zones so that apps keep serving traffic when one zone fails. A nonzonal plan can be down during an outage in any zone of its region.</p>
+          <div class="diagram-wrap"><pre class="mermaid">
+flowchart LR
+    USERS[Users] --> LB[App Service front ends]
+    subgraph PLAN[Zone-redundant Premium plan]
+        Z1[Zone 1: instance]
+        Z2[Zone 2: instance]
+        Z3[Zone 3: instance]
+    end
+    LB --> Z1
+    LB --> Z2
+    LB --> Z3
+    PLAN --> FS[(Zone-redundant content storage)]
+    class USERS external
+    class LB,Z1,Z2,Z3 azure
+    class FS data
+          </pre></div>
+          <p class="diagram-caption">Traffic reaches instances in every zone; app content storage replicates synchronously between zones.</p>
+          <h3>Requirements</h3>
+          <ul>
+            <li><strong>Tier:</strong> Premium v2, Premium v3, or Premium v4. For Premium v4, confirm that the region supports both v4 plans and availability zones.</li>
+            <li><strong>Instances:</strong> at least two. If you set fewer, the platform enforces and bills two.</li>
+            <li><strong>Scale unit:</strong> the plan must land on a scale unit that supports zones. The scale unit is assigned from the plan's resource group, so an existing plan might require redeployment to a new plan to qualify. Check the plan's <code>maximumNumberOfZones</code> before you commit.</li>
+          </ul>
+          <h3>How It Behaves</h3>
+          <div class="cheat">
+            <div class="cheat-item tone-green"><h3>Healthy zones</h3><p>Traffic is spread across instances in all zones. Instances are balanced so zones differ by at most one.</p></div>
+            <div class="cheat-item tone-red"><h3>Zone failure</h3><p>Failover is automatic. In-flight requests to the lost zone fail and must be retried. Replacement instances are best effort.</p></div>
+            <div class="cheat-item tone-orange"><h3>Control-plane impact</h3><p>Scaling, app creation, configuration, and publishing can be affected during the outage even while the app runs.</p></div>
+          </div>
+          <ul>
+            <li><strong>Over-provision</strong> when you need guaranteed capacity after a zone loss; Azure does not guarantee that backfill requests succeed.</li>
+            <li><strong>Check app placement.</strong> Plan-level zone redundancy does not guarantee that an app limited by per-app scaling, or a deployment slot, has active instances in more than one zone.</li>
+            <li><strong>Cost:</strong> there is no separate zone-redundancy meter and the per-instance price is unchanged; the higher minimum instance count can still raise your bill.</li>
+            <li><strong>SLA:</strong> a zone-redundant plan carries a higher uptime SLA, regardless of how many zones the scale unit offers.</li>
+          </ul>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/configure-zone-redundancy" target="_blank" rel="noopener">Configure zone redundancy</a>, <a href="https://learn.microsoft.com/azure/reliability/reliability-app-service#resilience-to-availability-zone-failures" target="_blank" rel="noopener">Resilience to availability zone failures</a></div>
+        </section>
+        <section id="multi-region" class="section-card reveal">
+          <h2>Multi-Region Deployment</h2>
+          <p>App Service is a single-region service: if the region becomes unavailable, so does your app. App Service does not replicate an app to another region for you. You build regional resilience by deploying an identical, independent app in a second region, routing traffic globally, and making every dependency available in both regions.</p>
+          <div class="diagram-wrap"><pre class="mermaid">
+flowchart LR
+    USERS[Users] --> AFD[Azure Front Door]
+    subgraph R1[Region 1: primary]
+        APP1[Web app]
+        DB1[(Primary database)]
+    end
+    subgraph R2[Region 2: secondary]
+        APP2[Web app]
+        DB2[(Secondary database)]
+    end
+    PIPE[CI/CD pipeline] -.->|Same build| APP1
+    PIPE -.->|Same build| APP2
+    AFD ==>|Route| APP1
+    AFD -.->|Failover| APP2
+    APP1 --> DB1
+    APP2 --> DB2
+    DB1 -.->|Async replication| DB2
+    class USERS external
+    class AFD,APP1,APP2 azure
+    class PIPE neutral
+    class DB1,DB2 data
+          </pre></div>
+          <p class="diagram-caption">Front Door sends users to the healthy region. The pipeline deploys the same build to both regions, and the database replicates to the secondary region with its own replication feature.</p>
+          <div class="legend"><div class="legend-item"><span class="swatch tone-gray"></span>External users (dashed) and supporting tooling</div><div class="legend-item"><span class="swatch tone-blue"></span>Routing and compute</div><div class="legend-item"><span class="swatch tone-teal"></span>Data</div></div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Approach</th><th>RTO and RPO</th><th>Cost</th><th>Second region</th></tr></thead>
+            <tbody>
+              <tr><td>Active-active</td><td>Real time to seconds</td><td>High</td><td>Serves traffic all the time</td></tr>
+              <tr><td>Active-passive</td><td>Minutes</td><td>Medium</td><td>Deployed and ready; receives traffic on failover</td></tr>
+              <tr><td>Passive-cold</td><td>Hours</td><td>Low</td><td>Created during the disaster from backups</td></tr>
+            </tbody>
+          </table></div>
+          <ul>
+            <li><strong>Application content:</strong> deploy the same build to every region with CI/CD and infrastructure as code, so code does not need replicating.</li>
+            <li><strong>Data:</strong> keep state out of the app's file system. Use each dependency's own cross-region replication, such as Azure SQL Database failover groups or geo-redundant storage. Storage replication to the secondary region is asynchronous, so plan for replication lag.</li>
+            <li><strong>File-system writes:</strong> if the app must write files, mount an Azure Storage share that uses GRS or GZRS instead of writing to <code>/home</code>.</li>
+            <li><strong>Backups:</strong> App Service backup and restore (Basic tier and up) supports passive-cold recovery and apps that keep state on disk. Do not rely on it as your only strategy.</li>
+            <li><strong>Detection:</strong> configure Application Insights availability tests and Service Health alerts so that you learn about a regional outage quickly.</li>
+          </ul>
+          <div class="callout warning"><strong>Important:</strong> Starting March 31, 2028, App Service custom backups no longer support linked databases. Use each database's native backup and replication features instead.</div>
+          <div class="callout"><strong>Note:</strong> If the app reads settings from Azure App Configuration, the store is also a regional dependency. See <a href="geo-replication.html">Geo-Replication</a> to replicate it to every region where the app runs.</div>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/architecture/web-apps/guides/multi-region-app-service/multi-region-app-service" target="_blank" rel="noopener">Multiple-region architectures for App Service</a>, <a href="https://learn.microsoft.com/azure/app-service/tutorial-multi-region-app" target="_blank" rel="noopener">Tutorial: Create a highly available multiple-region app</a>, <a href="https://learn.microsoft.com/azure/app-service/manage-backup" target="_blank" rel="noopener">Back up and restore your app</a></div>
+        </section>
+        <section id="reliability" class="section-card reveal">
+          <h2>Match Controls to Failure Scope</h2>
+          <div class="cheat">
+            <div class="cheat-item tone-green"><h3>Instance failure</h3><p>Run at least two instances and use <a href="#health">health check</a>.</p></div>
+            <div class="cheat-item tone-orange"><h3>Zone failure</h3><p>Use a <a href="#zone-redundancy">zone-redundant</a> Premium plan with spare capacity.</p></div>
+            <div class="cheat-item tone-purple"><h3>Regional failure</h3><p>Deploy a <a href="#multi-region">second region</a> with global routing and replicated data.</p></div>
+          </div>
+          <p>Each control covers a larger failure scope at a higher cost. Choose from your RTO and RPO targets, and test regional failover for the app and every dependency.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/reliability/reliability-app-service" target="_blank" rel="noopener">Reliability in App Service</a></div>
+        </section>
+        <section id="next" class="section-card reveal"><h2>Next Steps</h2><p>Continue with the <a href="geo-replication.html">Geo-Replication</a> deep dive, then <a href="monitoring.html">Monitoring</a>. Inspect the sample endpoint in <a href="../labs/lab02-deploy-configure.html">Lab 02</a>.</p></section>
+        <nav class="pager" aria-label="Workshop pagination"><a class="prev" href="networking-security.html"><small>Previous</small><strong>&larr; Networking and Security</strong></a><a class="next" href="geo-replication.html"><small>Next</small><strong>Geo-Replication &rarr;</strong></a></nav>
+      </main>
+      <aside class="toc" aria-label="Table of contents"><h3>On This Page</h3><a href="#scaling">Scaling Dimensions</a><a href="#vertical">Vertical Scaling</a><a href="#horizontal">Horizontal Scaling</a><a href="#health">Health Checks</a><a href="#zone-redundancy">Zone Redundancy</a><a href="#multi-region">Multi-Region</a><a href="#reliability">Failure Scope</a><a href="#next">Next Steps</a></aside>
+    </div>
+  </div>
+  <script type="module" src="../assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Azure App Service Workshop &middot; Developer Workshop</title>
+  <meta name="description" content="Learn to design, deploy, secure, and operate Azure App Service applications through twelve topic modules and four guided labs." />
+  <script>(function(){var t=localStorage.getItem("workshop-theme");document.documentElement.setAttribute("data-theme",(t==="light"||t==="dark")?t:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));})();</script>
+  <link rel="icon" type="image/svg+xml" href="images/azure/10035-icon-service-App-Services.svg" />
+  <link rel="stylesheet" href="assets/site.css" />
+</head>
+<body data-root="." data-active="home">
+  <div class="page">
+    <section class="landing-hero reveal">
+      <span class="eyebrow"><span class="nav-dot dot-blue"></span> Developer Workshop &middot; L300</span>
+      <h1><span class="grad">Azure App Service</span> Workshop</h1>
+      <p class="lead">Design, deploy, secure, and operate managed web applications. Explore the platform and build a working ASP.NET Core app through four connected labs.</p>
+      <div class="cta-row"><a class="btn btn-primary" href="topics/overview.html">Start the workshop &rarr;</a><a class="btn btn-ghost" href="#topics">Browse topics</a><a class="btn btn-ghost" href="labs/index.html">Explore labs</a></div>
+      <div class="hero-stats"><div class="stat"><strong>12</strong><span>Topic modules</span></div><div class="stat"><strong>4</strong><span>Hands-on labs</span></div><div class="stat"><strong>4 h</strong><span>Including labs</span></div></div>
+    </section>
+    <div class="section-head"><span class="kicker">Suggested flow</span><h2>Learning Path</h2><p>Follow the core topics and labs using the same app and resource group. Explore the optional feature reference and diagnostics deep dive before or after the four-hour workshop.</p></div>
+    <div class="steps">
+      <div class="step reveal"><div><h3>Understand the platform</h3><p><a href="topics/overview.html">Overview</a></p></div></div>
+      <div class="step reveal"><div><h3>Choose compute and isolation</h3><p><a href="topics/app-service-plans.html">App Service Plans</a> and <a href="topics/hosting-isolation.html">Hosting and Isolation</a></p></div></div>
+      <div class="step reveal"><div><h3>Explore App Service features</h3><p><a href="topics/app-service-features.html">App Service Configuration and Features</a> &middot; optional reference</p></div></div>
+      <div class="step reveal"><div><h3>Release changes safely</h3><p><a href="topics/deployment-releases.html">Deployment and Releases</a></p></div></div>
+      <div class="step reveal"><div><h3>Manage configuration and identity</h3><p><a href="topics/configuration-identity.html">Configuration and Identity</a></p></div></div>
+      <div class="step reveal"><div><h3>Secure network paths</h3><p><a href="topics/networking-security.html">Networking and Security</a></p></div></div>
+      <div class="step reveal"><div><h3>Plan capacity and recovery</h3><p><a href="topics/scaling-reliability.html">Scaling and Reliability</a> and <a href="topics/geo-replication.html">Geo-Replication</a></p></div></div>
+      <div class="step reveal"><div><h3>Observe the application</h3><p><a href="topics/monitoring.html">Monitoring</a> &middot; <a href="topics/monitoring-diagnostics.html">Diagnostics</a> (optional deep dive)</p></div></div>
+      <div class="step reveal"><div><h3>Assess the whole workload</h3><p><a href="topics/architecture-migration.html">Architecture and Migration</a></p></div></div>
+      <div class="step reveal"><div><h3>Build and verify</h3><p><a href="labs/index.html">Four hands-on labs</a></p></div></div>
+    </div>
+    <div class="section-head" id="topics"><span class="kicker">Workshop modules</span><h2>Topics</h2><p>Explore the decisions and operating model behind the labs.</p></div>
+    <div class="card-grid">
+      <a class="topic-card tone-blue reveal" href="topics/overview.html"><span class="tag">Start here</span><span class="ic"><img src="images/azure/10035-icon-service-App-Services.svg" alt="" /></span><h3>Overview</h3><p>Understand the App Service hosting model and your responsibilities.</p><span class="more">Open module &rarr;</span></a>
+      <a class="topic-card tone-green reveal" href="topics/app-service-plans.html"><h3>App Service Plans</h3><p>Choose compute, capacity, and an appropriate pricing tier.</p><span class="more">Open module &rarr;</span></a>
+      <a class="topic-card tone-purple reveal" href="topics/hosting-isolation.html"><span class="tag">Deep dive</span><h3>Hosting and Isolation</h3><p>Compare Windows and Linux stacks, hosting boundaries, and Managed Instance.</p><span class="more">Open module &rarr;</span></a>
+      <a class="topic-card tone-blue reveal" href="topics/app-service-features.html"><span class="tag">Optional reference</span><h3>App Service Configuration and Features</h3><p>Find settings and tools for deployment, security, networking, and operations.</p><span class="more">Open module &rarr;</span></a>
+      <a class="topic-card tone-blue reveal" href="topics/deployment-releases.html"><h3>Deployment and Releases</h3><p>Deploy code or containers and validate changes with slots.</p><span class="more">Open module &rarr;</span></a>
+      <a class="topic-card tone-green reveal" href="topics/configuration-identity.html"><h3>Configuration and Identity</h3><p>Separate settings from code and use managed identity and Key Vault.</p><span class="more">Open module &rarr;</span></a>
+      <a class="topic-card tone-red reveal" href="topics/networking-security.html"><h3>Networking and Security</h3><p>Design inbound and outbound connectivity and layered access controls.</p><span class="more">Open module &rarr;</span></a>
+      <a class="topic-card tone-orange reveal" href="topics/scaling-reliability.html"><h3>Scaling and Reliability</h3><p>Scale up and out, zone redundancy, and multi-region recovery.</p><span class="more">Open module &rarr;</span></a>
+      <a class="topic-card tone-green reveal" href="topics/geo-replication.html"><span class="tag">Deep dive</span><h3>Geo-Replication</h3><p>Replicate App Configuration across regions for failover and low latency.</p><span class="more">Open module &rarr;</span></a>
+      <a class="topic-card tone-purple reveal" href="topics/monitoring.html"><h3>Monitoring</h3><p>Combine metrics, logs, Application Insights, and alerts.</p><span class="more">Open module &rarr;</span></a>
+      <a class="topic-card tone-green reveal" href="topics/monitoring-diagnostics.html"><span class="tag">Optional deep dive</span><h3>Diagnostics</h3><p>Investigate incidents and correlate evidence across signals.</p><span class="more">Open module &rarr;</span></a>
+      <a class="topic-card tone-teal reveal" href="topics/architecture-migration.html"><h3>Architecture and Migration</h3><p>Assess dependencies and design a complete migration target.</p><span class="more">Open module &rarr;</span></a>
+    </div>
+    <div class="section-head" id="labs"><span class="kicker">Hands-on</span><h2>Labs</h2><p>Complete these labs in order in a nonproduction subscription. Paid resources incur charges until deleted.</p></div>
+    <div class="card-grid">
+      <a class="topic-card tone-green reveal" href="labs/lab01-create-app.html"><span class="tag">~25 min</span><h3>Lab 01: Create an App</h3><p>Create the Linux web app and slot-capable plan.</p><span class="more">Open lab &rarr;</span></a>
+      <a class="topic-card tone-blue reveal" href="labs/lab02-deploy-configure.html"><span class="tag">~30 min</span><h3>Lab 02: Deploy and Configure</h3><p>Build, deploy, and configure an ASP.NET Core app.</p><span class="more">Open lab &rarr;</span></a>
+      <a class="topic-card tone-orange reveal" href="labs/lab03-release-observe.html"><span class="tag">~35 min</span><h3>Lab 03: Release and Observe</h3><p>Swap a staged release, inspect logs, and roll back.</p><span class="more">Open lab &rarr;</span></a>
+      <a class="topic-card tone-purple reveal" href="labs/lab04-managed-identity.html"><span class="tag">~35 min</span><h3>Lab 04: Managed Identity and Key Vault</h3><p>Use an identity and scoped access to resolve a demonstration secret.</p><span class="more">Open lab &rarr;</span></a>
+    </div>
+  </div>
+  <script type="module" src="assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deployment and Releases &middot; Azure App Service Workshop</title>
+  <meta name="description" content="Plan App Service deployments with repeatable build artifacts, staging slots, validation, swaps, and rollback considerations." />
+  <script>(function(){var t=localStorage.getItem("workshop-theme");document.documentElement.setAttribute("data-theme",(t==="light"||t==="dark")?t:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));})();</script>
+  <link rel="icon" type="image/svg+xml" href="../images/azure/10035-icon-service-App-Services.svg" />
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body data-root=".." data-active="deployment-releases">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../index.html">Home</a><span class="sep">/</span><span>Topics</span><span class="sep">/</span><span>Deployment and Releases</span></nav>
+    <header class="hero"><h1>Deployment and Releases</h1><p class="subtitle">Move a tested build into production and plan the path back if it fails.</p><div class="badge-row"><span class="badge">Delivery</span><span class="badge">L300</span><span class="badge">~10 min</span></div></header>
+    <div class="layout">
+      <main class="content">
+        <section id="what-is" class="section-card reveal">
+          <h2>Deployment Options</h2>
+          <p>App Service accepts several deployment approaches, including a packaged application, continuous deployment from a repository, and custom container images. Match your build output and runtime to the selected approach.</p>
+          <p>A repeatable pipeline builds and tests one artifact, deploys it, and records the release. Separate build-time inputs from runtime configuration so that environment-specific settings are not embedded in the artifact.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/deploy-continuous-deployment" target="_blank" rel="noopener">Continuous deployment</a>, <a href="https://learn.microsoft.com/azure/app-service/deploy-zip" target="_blank" rel="noopener">ZIP deployment</a></div>
+        </section>
+        <section id="containers" class="section-card reveal">
+          <h2>Deploy a Custom Container</h2>
+          <p>Choose a custom container when you need to supply the runtime and dependencies in your own image instead of using a built-in stack. App Service can run compatible Linux or Windows custom images; choose a matching app and plan operating system.</p>
+          <div class="diagram-wrap diagram-scroll" role="region" aria-label="Custom container deployment diagram; scroll horizontally if needed" tabindex="0"><pre class="mermaid">
+flowchart LR
+    SRC[Source] --> BUILD[Build image]
+    BUILD --> REG[Container registry]
+    REG -->|Pull image| APP[App Service app]
+    ID[Managed identity] -.->|Authorize| REG
+    APP --> INSTANCE[Running container]
+    class SRC external
+    class BUILD neutral
+    class REG data
+    class APP azure
+    class ID accent
+    class INSTANCE success
+          </pre></div>
+          <p class="diagram-caption">A build produces an image in a teal registry; the blue App Service app pulls it, using a purple identity when needed, and starts the green container. Scroll horizontally if needed to view the full diagram.</p>
+          <div class="table-wrap"><table><thead><tr><th>Concern</th><th>What to consider</th></tr></thead><tbody>
+            <tr><td>Image and release</td><td>Build and test the image, select a compatible base image, and deploy a known version. Your team is responsible for updating the image and its dependencies.</td></tr>
+            <tr><td>Private registry</td><td>For Azure Container Registry, configure image pulls with the app's managed identity and grant the appropriate pull role for the registry's authorization mode. A private endpoint also needs network and DNS access.</td></tr>
+            <tr><td>Startup and port</td><td>The main container must start an HTTP listener. For classic custom containers, App Service assumes port 80; set <code>WEBSITES_PORT</code> if the listener uses another port. Sidecar-enabled Linux apps do not use <code>WEBSITES_PORT</code>; the main container receives external HTTP traffic on port 80 or 8080.</td></tr>
+            <tr><td>Additional processes</td><td>Linux apps can use sidecars for services such as telemetry collection. Sidecars share the app's network and environment, so use trusted images and account for their resource use.</td></tr>
+          </tbody></table></div>
+          <p>These workshop labs deploy application code rather than a custom image. Use the linked quickstart for a separate container exercise and delete its resources when finished.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/quickstart-custom-container" target="_blank" rel="noopener">Custom container quickstart</a>, <a href="https://learn.microsoft.com/azure/app-service/configure-custom-container" target="_blank" rel="noopener">Container configuration and managed identity</a>, <a href="https://learn.microsoft.com/azure/container-registry/container-registry-rbac-built-in-roles-overview" target="_blank" rel="noopener">Registry roles</a>, <a href="https://learn.microsoft.com/azure/app-service/overview-sidecar" target="_blank" rel="noopener">Sidecar overview</a>, <a href="https://learn.microsoft.com/azure/app-service/configure-sidecar" target="_blank" rel="noopener">Sidecar configuration</a></div>
+        </section>
+        <section id="how-it-works" class="section-card reveal">
+          <h2>Release Through a Slot</h2>
+          <div class="diagram-wrap diagram-scroll" role="region" aria-label="Deployment slot release diagram; scroll horizontally if needed" tabindex="0"><pre class="mermaid">
+flowchart LR
+    SRC[Source] --> BUILD[Build and test]
+    BUILD --> STAGE[Staging slot]
+    STAGE --> CHECK[Validate]
+    CHECK --> SWAP[Swap slots]
+    SWAP --> PROD[Production]
+    class SRC external
+    class BUILD,CHECK neutral
+    class STAGE,SWAP,PROD azure
+          </pre></div>
+          <p class="diagram-caption">Validate the candidate in staging before swapping it into production. Scroll horizontally if needed to view the full diagram.</p>
+          <p>Slots are live apps with their own hostnames and share their plan's compute. Slot availability depends on the plan tier. A swap prepares the source slot and exchanges content and applicable configuration with the target slot.</p>
+          <div class="callout warning"><strong>Important:</strong> A swap is not a substitute for testing startup, health checks, external dependencies, and database compatibility. Plan rollback before releasing.</div>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/deploy-staging-slots" target="_blank" rel="noopener">Deployment slots and swaps</a></div>
+        </section>
+        <section id="settings" class="section-card reveal">
+          <h2>Configuration and Rollback</h2>
+          <p>Decide which settings should remain with each slot and mark them as deployment slot settings. Managed identities are specific to their slots and do not swap, so each slot needs the access required for its own dependencies.</p>
+          <p>Swapping back can restore the previous app content and applicable configuration, but it does not automatically undo external changes such as a database migration. Design those changes to remain compatible with both versions.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/deploy-staging-slots" target="_blank" rel="noopener">What happens during a swap</a>, <a href="https://learn.microsoft.com/azure/app-service/overview-managed-identity" target="_blank" rel="noopener">Managed identities in App Service</a></div>
+        </section>
+        <section id="next" class="section-card reveal"><h2>Next Steps</h2><p>Deploy a package in <a href="../labs/lab02-deploy-configure.html">Lab 02</a> and practice a swap and rollback in <a href="../labs/lab03-release-observe.html">Lab 03</a>. Continue with <a href="configuration-identity.html">Configuration and Identity</a>.</p></section>
+        <nav class="pager" aria-label="Workshop pagination"><a class="prev" href="app-service-features.html"><small>Previous</small><strong>&larr; App Service Configuration and Features</strong></a><a class="next" href="configuration-identity.html"><small>Next</small><strong>Configuration and Identity &rarr;</strong></a></nav>
+      </main>
+      <aside class="toc" aria-label="Table of contents"><h3>On This Page</h3><a href="#what-is">Deployment Options</a><a href="#containers">Custom Containers</a><a href="#how-it-works">Release Through a Slot</a><a href="#settings">Configuration and Rollback</a><a href="#next">Next Steps</a></aside>
+    </div>
+  </div>
+  <script type="module" src="../assets/site.js"></script>
+</body>
+</html>

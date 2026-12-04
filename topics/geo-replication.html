@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Geo-Replication &middot; Azure App Service Workshop</title>
+  <meta name="description" content="Replicate an Azure App Configuration store across regions so multi-region App Service apps get resilient, low-latency configuration with automatic failover and load balancing." />
+  <script>(function(){var t=localStorage.getItem("workshop-theme");document.documentElement.setAttribute("data-theme",(t==="light"||t==="dark")?t:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));})();</script>
+  <link rel="icon" type="image/svg+xml" href="../images/azure/10035-icon-service-App-Services.svg" />
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body data-root=".." data-active="geo-replication">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../index.html">Home</a><span class="sep">/</span><span>Topics</span><span class="sep">/</span><a href="scaling-reliability.html">Scaling and Reliability</a><span class="sep">/</span><span>Geo-Replication</span></nav>
+    <header class="hero"><h1>Geo-Replication</h1><p class="subtitle">Replicate your Azure App Configuration store across regions so every regional deployment of your app reads configuration from a nearby, independent replica.</p><div class="badge-row"><span class="badge">Deep dive</span><span class="badge">L300</span><span class="badge">~5 min</span></div></header>
+    <div class="layout">
+      <main class="content">
+        <section id="what-is" class="section-card reveal">
+          <h2>What Is Geo-Replication?</h2>
+          <div class="quote-card"><p>The App Configuration geo-replication feature replicates your configuration store to the regions you choose. Each replica is in a different region and has its own endpoint for your applications.</p><cite>Based on Microsoft Learn</cite></div>
+          <p>The store's original endpoint is the <strong>origin</strong>. You can't remove the origin, but otherwise it behaves like any other replica. You can create and update key-values in any replica, and the changes synchronize to all other replicas with an eventual consistency model.</p>
+          <p>When you run an App Service app in more than one region, a single-region configuration store becomes a single point of failure and a shared request-limit bottleneck. Geo-replication removes both.</p>
+          <figure class="media-panel">
+            <img src="../images/custom/geo-replication-overview.png" alt="An application with the App Configuration provider connects to the origin endpoint in East US and automatically discovers replicas in West US and West Europe; changes sync across all three." width="1170" height="825" loading="lazy" />
+            <figcaption>Notice that the app is configured with only the origin endpoint; the provider discovers the replicas for failover and load balancing. Image: &copy; Microsoft and contributors, <a href="https://learn.microsoft.com/azure/azure-app-configuration/concept-geo-replication" target="_blank" rel="noopener">Microsoft Learn</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; unchanged.</figcaption>
+          </figure>
+          <div class="cheat">
+            <div class="cheat-item tone-green"><h3>Regional resiliency</h3><p>A regional outage affects only the replicas in that region. Replicas elsewhere stay available and keep synchronizing; affected replicas catch up after recovery.</p></div>
+            <div class="cheat-item tone-orange"><h3>Request-limit distribution</h3><p>Each replica has its own isolated request limits, equal to the origin's. Exhausting one replica doesn't affect another.</p></div>
+            <div class="cheat-item tone-blue"><h3>Regional compartmentalization</h3><p>Apps that call their closest replica get lower latency, and you control where configuration data is stored and flows.</p></div>
+          </div>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/azure-app-configuration/concept-geo-replication" target="_blank" rel="noopener">Geo-replication in Azure App Configuration</a></div>
+        </section>
+        <section id="how-it-works" class="section-card reveal">
+          <h2>How It Works</h2>
+          <div class="diagram-wrap"><pre class="mermaid">
+sequenceDiagram
+    autonumber
+    participant APP as App (provider)
+    participant ORIGIN as Origin store
+    participant REPLICA as Replica store
+    APP->>ORIGIN: Load configuration
+    ORIGIN-->>APP: Key-values + replica list
+    ORIGIN-)REPLICA: Sync changes (eventual)
+    rect rgba(216, 59, 1, 0.12)
+    APP->>ORIGIN: Refresh configuration
+    ORIGIN--xAPP: 5xx, 429, or network error
+    APP->>REPLICA: Fail over to replica
+    REPLICA-->>APP: Key-values
+    end
+    Note over APP,ORIGIN: Provider retries preferred endpoint and switches back when available
+          </pre></div>
+          <p class="diagram-caption">The shaded block is a failover: the provider moves to a replica on server errors, throttling, or network failures, then returns to the preferred endpoint when it recovers.</p>
+          <ol>
+            <li><strong>Discovery.</strong> The App Configuration provider automatically discovers replicas from the endpoint you configure. You can add replicas after the app is deployed without changing code or redeploying.</li>
+            <li><strong>Failover.</strong> The provider fails over when it receives HTTP 500 or higher, is throttled with HTTP 429, or hits network connectivity issues. It doesn't fail over on client errors such as authentication failures.</li>
+            <li><strong>Preference order.</strong> If you supply an ordered list of endpoints, the provider uses the most preferred available one. When all of them are unavailable, it randomly selects an automatically discovered replica.</li>
+            <li><strong>Load balancing.</strong> When you enable it, the provider distributes requests across all available replicas over time instead of always calling the preferred endpoint.</li>
+          </ol>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/azure-app-configuration/howto-geo-replication" target="_blank" rel="noopener">Enable geo-replication</a></div>
+        </section>
+        <section id="key-terms" class="section-card reveal">
+          <h2>Key Terms</h2>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Term</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td>Origin</td><td>The store's original endpoint and region. It can't be removed.</td></tr>
+              <tr><td>Replica</td><td>A copy of the store in another region, with its own endpoint, such as <code>https://&lt;store-name&gt;-&lt;replica-name&gt;.azconfig.io</code>.</td></tr>
+              <tr><td>Eventual consistency</td><td>A write to any replica reaches the others after a replication delay, not instantly.</td></tr>
+              <tr><td>Automatic replica discovery</td><td>Provider behavior, on by default, that finds replicas from one configured endpoint.</td></tr>
+              <tr><td>Replication Latency</td><td>App Configuration metric for how long data takes to replicate from one region to another.</td></tr>
+            </tbody>
+          </table></div>
+        </section>
+        <section id="app-service" class="section-card reveal">
+          <h2>Use It With Multi-Region App Service</h2>
+          <div class="diagram-wrap"><pre class="mermaid">
+flowchart LR
+    subgraph EUS[East US]
+        APP1[Web app]
+        CFG1[(Origin)]
+    end
+    subgraph WEU[West Europe]
+        APP2[Web app]
+        CFG2[(Replica)]
+    end
+    APP1 ==>|Preferred| CFG1
+    APP2 ==>|Preferred| CFG2
+    APP1 -.->|Failover| CFG2
+    APP2 -.->|Failover| CFG1
+    CFG1 <-->|Eventual sync| CFG2
+    class APP1,APP2 azure
+    class CFG1,CFG2 data
+          </pre></div>
+          <p class="diagram-caption">Each regional web app prefers the replica in its own region and fails over to the other region. Blue is compute; teal is configuration data.</p>
+          <ul>
+            <li>Create a replica in every region where the app runs, and order each deployment's endpoint list so the local replica comes first.</li>
+            <li>Authenticate with the web app's managed identity and Microsoft Entra ID instead of connection strings. Assign the identity the <strong>App Configuration Data Reader</strong> role.</li>
+            <li>Store the endpoint list in app settings so each regional deployment uses the same build with different values.</li>
+          </ul>
+          <span class="code-label">Program.cs &middot; ordered endpoints, Microsoft Entra ID, load balancing</span>
+          <pre class="code" data-lang="csharp">builder.Configuration.AddAzureAppConfiguration(options =&gt;
+{
+    var endpoints = new Uri[]
+    {
+        new Uri("&lt;local-replica-endpoint&gt;"),
+        new Uri("&lt;remote-replica-endpoint&gt;")
+    };
+
+    options.Connect(endpoints, new DefaultAzureCredential());
+    options.LoadBalancingEnabled = true;
+});</pre>
+          <div class="callout"><strong>Note:</strong> In the .NET providers (<code>Microsoft.Extensions.Configuration.AzureAppConfiguration</code>, <code>Microsoft.Azure.AppConfiguration.AspNetCore</code>), failover requires version 6.0.0 or later, automatic replica discovery 7.1.0 or later, and load balancing 8.0.0 or later.</div>
+          <div class="callout warning"><strong>Important:</strong> If clients reach App Configuration through Azure Front Door, you can't enable replica discovery and load balancing in the application. Add the replicas to the Front Door origin group instead.</div>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/azure-app-configuration/howto-geo-replication#scale-and-failover-with-replicas" target="_blank" rel="noopener">Scale and failover with replicas</a>, <a href="https://learn.microsoft.com/azure/azure-app-configuration/howto-geo-replication#load-balance-with-replicas" target="_blank" rel="noopener">Load balance with replicas</a></div>
+        </section>
+        <section id="create" class="section-card reveal">
+          <h2>Create a Replica</h2>
+          <p>In your App Configuration store, go to <strong>Settings</strong> &gt; <strong>Geo-replication</strong>. Under <strong>Replica(s)</strong>, select <strong>Create</strong>, choose a <strong>Location</strong>, enter a unique <strong>Replica name</strong>, and select <strong>Create</strong>.</p>
+          <figure class="media-panel">
+            <img src="../images/custom/geo-replication-create-replica.png" alt="Geo-replication page of an App Configuration store showing the origin in East US and the Create a replica pane with Location and Replica name fields." width="1600" height="859" loading="lazy" />
+            <figcaption>Notice the replica endpoint preview: the replica name is appended to the store name. Image: &copy; Microsoft and contributors, <a href="https://learn.microsoft.com/azure/azure-app-configuration/howto-geo-replication" target="_blank" rel="noopener">Microsoft Learn</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; resized.</figcaption>
+          </figure>
+          <figure class="media-panel">
+            <img src="../images/custom/geo-replication-replica-list.png" alt="Replica list showing a West US replica with its own endpoint and a Succeeded status." width="1600" height="358" loading="lazy" />
+            <figcaption>Confirm that the new replica shows the status <strong>Succeeded</strong> before you add its endpoint to your app. Image: &copy; Microsoft and contributors, <a href="https://learn.microsoft.com/azure/azure-app-configuration/howto-geo-replication" target="_blank" rel="noopener">Microsoft Learn</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; resized.</figcaption>
+          </figure>
+          <div class="callout"><strong>Note:</strong> You can't create a replica for a store whose private endpoints use static IP addresses. If you need that configuration, create the replicas before you add the private endpoint.</div>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/azure-app-configuration/howto-geo-replication#create-and-list-a-replica" target="_blank" rel="noopener">Create and list a replica</a></div>
+        </section>
+        <section id="pricing" class="section-card reveal">
+          <h2>Considerations and Cost</h2>
+          <div class="cheat">
+            <div class="cheat-item tone-gray"><h3>Tier</h3><p>Geo-replication isn't available in the Free and Developer tiers.</p></div>
+            <div class="cheat-item tone-orange"><h3>Billing</h3><p>Each replica is billed like another store: a Standard origin with five replicas costs the rate of six Standard stores, including each replica's quota.</p></div>
+            <div class="cheat-item tone-blue"><h3>Zones</h3><p>A replica automatically includes availability zone support when its region supports zones.</p></div>
+            <div class="cheat-item tone-teal"><h3>Monitoring</h3><p>Track the <strong>Replication Latency</strong> metric to see how long changes take to reach other regions.</p></div>
+          </div>
+          <div class="takeaway"><h3>Key takeaway</h3><p>Combine zone redundancy inside each region with geo-replication across regions. Put a replica next to every regional deployment, keep automatic replica discovery on, and design the app to tolerate eventual consistency between replicas.</p></div>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/azure-app-configuration/concept-geo-replication#considerations" target="_blank" rel="noopener">Geo-replication considerations</a>, <a href="https://azure.microsoft.com/pricing/details/app-configuration/" target="_blank" rel="noopener">App Configuration pricing</a></div>
+        </section>
+        <section id="next" class="section-card reveal"><h2>Next Steps</h2><p>Review <a href="scaling-reliability.html#multi-region">Multi-Region Deployment</a> for the App Service side of the design, then continue with <a href="monitoring.html">Monitoring</a>.</p></section>
+        <nav class="pager" aria-label="Workshop pagination"><a class="prev" href="scaling-reliability.html"><small>Previous</small><strong>&larr; Scaling and Reliability</strong></a><a class="next" href="monitoring.html"><small>Next</small><strong>Monitoring &rarr;</strong></a></nav>
+      </main>
+      <aside class="toc" aria-label="Table of contents"><h3>On This Page</h3><a href="#what-is">What Is Geo-Replication?</a><a href="#how-it-works">How It Works</a><a href="#key-terms">Key Terms</a><a href="#app-service">With App Service</a><a href="#create">Create a Replica</a><a href="#pricing">Considerations and Cost</a><a href="#next">Next Steps</a></aside>
+    </div>
+  </div>
+  <script type="module" src="../assets/site.js"></script>
+</body>
+</html>

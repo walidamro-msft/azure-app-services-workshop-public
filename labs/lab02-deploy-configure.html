@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab 02: Deploy and Configure &middot; Azure App Service Workshop</title>
+  <meta name="description" content="Build a minimal ASP.NET Core app, publish a ZIP package, deploy to App Service, and configure a nonsecret setting." />
+  <script>(function(){var t=localStorage.getItem("workshop-theme");document.documentElement.setAttribute("data-theme",(t==="light"||t==="dark")?t:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));})();</script>
+  <link rel="icon" type="image/svg+xml" href="../images/azure/10035-icon-service-App-Services.svg" />
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body data-root=".." data-active="lab02-deploy-configure">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../index.html">Home</a><span class="sep">/</span><a href="index.html">Labs</a><span class="sep">/</span><span>Lab 02</span></nav>
+    <header class="hero"><h1>Lab 02: Deploy and Configure</h1><p class="subtitle">Build a small .NET app, deploy a publish package, and supply environment-specific configuration.</p><div class="badge-row"><span class="badge">VS Code + CLI</span><span class="badge">L300</span><span class="badge">~30 min</span></div></header>
+    <div class="layout">
+      <main class="content">
+        <section id="scenario" class="section-card reveal"><h2>Scenario and Objectives</h2><p>Your team wants one build artifact that can run with different settings in different environments. You will deploy a minimal app and verify its version, configuration, and health endpoint.</p><ul><li>Build and run an ASP.NET Core app locally.</li><li>Deploy the published files as a ZIP package.</li><li>Set and verify a nonsecret production setting.</li></ul><div class="callout"><strong>Related topics:</strong> <a href="../topics/deployment-releases.html">Deployment and Releases</a>, <a href="../topics/configuration-identity.html">Configuration and Identity</a></div></section>
+        <section id="architecture" class="section-card reveal">
+          <h2>Architecture</h2>
+          <div class="diagram-wrap"><pre class="mermaid">
+flowchart LR
+    DEV[VS Code] --> BUILD[Publish package]
+    BUILD --> APP[Production app]
+    CONFIG[App setting] --> APP
+    USER[Browser] --> APP
+    class DEV,USER external
+    class BUILD,CONFIG neutral
+    class APP azure
+          </pre></div>
+          <p class="diagram-caption">The package contains the app; App Service supplies the nonsecret setting at runtime.</p>
+        </section>
+        <section id="prerequisites" class="section-card reveal">
+          <h2>Prerequisites and Names</h2>
+          <ul><li>Complete <a href="lab01-create-app.html">Lab 01</a>; keep its paid Linux app and plan.</li><li>Use PowerShell 7, Azure CLI, VS Code, and the .NET 10 SDK. Use the same Azure subscription selected in Lab 01.</li></ul>
+          <div class="table-wrap"><table><thead><tr><th>Item</th><th>Name or value</th></tr></thead><tbody>
+            <tr><td>Resource group</td><td><code>rg-asw-&lt;suffix&gt;</code></td></tr><tr><td>Web app</td><td><code>app-asw-&lt;suffix&gt;</code></td></tr><tr><td>Project</td><td><code>AppServiceWorkshop</code></td></tr><tr><td>Production setting</td><td><code>WORKSHOP_STAGE=production</code></td></tr>
+          </tbody></table></div>
+          <p>Keep your project directory and the same PowerShell session for Lab 03. If you open a new session, recreate the variables below.</p>
+        </section>
+        <section id="build" class="section-card reveal">
+          <h2>Build</h2>
+          <h3>Step 1: Create the Project</h3>
+          <ol><li>Replace the suffix below with your Lab 01 suffix and run the commands in PowerShell 7.</li><li>Open the project in VS Code when the template is created.</li></ol>
+          <span class="code-label">PowerShell 7</span>
+          <pre class="code" data-lang="powershell">$suffix = '&lt;your-unique-suffix&gt;'
+$resourceGroup = "rg-asw-$suffix"
+$appName = "app-asw-$suffix"
+$workshopDir = Join-Path $HOME 'appservice-workshop'
+New-Item -ItemType Directory -Path $workshopDir -Force | Out-Null
+Set-Location $workshopDir
+dotnet new web --framework net10.0 --name AppServiceWorkshop
+if ($LASTEXITCODE -ne 0) { throw 'Project creation failed.' }
+Set-Location (Join-Path $workshopDir 'AppServiceWorkshop')
+code .</pre>
+          <p>If the project directory already exists, choose a new working directory rather than overwriting existing files.</p>
+          <h3>Step 2: Implement the App</h3>
+          <ol><li>Replace <code>Program.cs</code> with the complete file below.</li><li>Save the file.</li></ol>
+          <details class="solution" open><summary>Complete Program.cs</summary>
+            <pre class="code" data-lang="csharp">var builder = WebApplication.CreateBuilder(args);
+var app = builder.Build();
+
+app.MapGet("/", (IConfiguration configuration, ILogger&lt;Program&gt; logger) =&gt;
+{
+    const string version = "1";
+    var stage = configuration["WORKSHOP_STAGE"] ?? "not configured";
+    logger.LogInformation("Workshop request served for version {Version}", version);
+    return Results.Ok(new { version, stage });
+});
+
+app.MapGet("/health", () =&gt; Results.Ok(new { status = "ok" }));
+
+app.MapGet("/configuration-status", (IConfiguration configuration) =&gt;
+{
+    var value = configuration["WORKSHOP_SECRET"];
+    var secretAvailable = !string.IsNullOrWhiteSpace(value)
+        &amp;&amp; !value.StartsWith("@Microsoft.KeyVault(", StringComparison.OrdinalIgnoreCase);
+    return Results.Ok(new { secretAvailable });
+});
+
+app.Run();</pre>
+          </details>
+          <p>The status endpoint reports only whether the value looks resolved; it never returns the value. The sample health endpoint is a demonstration, not a production dependency check.</p>
+          <h3>Step 3: Run Locally</h3>
+          <ol><li>Run the app from the project directory.</li><li>Open <code>http://localhost:5000/</code> and <code>http://localhost:5000/health</code>.</li><li>Stop the app with <kbd>Ctrl</kbd>+<kbd>C</kbd> before deploying.</li></ol>
+          <span class="code-label">PowerShell 7</span><pre class="code" data-lang="powershell">dotnet run --no-launch-profile --urls http://localhost:5000</pre>
+          <p>Expect version <code>1</code>, stage <code>not configured</code>, and health status <code>ok</code> locally.</p>
+          <h3>Step 4: Configure and Deploy</h3>
+          <ol><li>Set the production stage as a deployment slot setting.</li><li>Publish the app, package the contents of the publish directory, and deploy the ZIP.</li></ol>
+          <span class="code-label">PowerShell 7 / Azure CLI</span>
+          <pre class="code" data-lang="powershell">az webapp config appsettings set --resource-group $resourceGroup --name $appName --slot-settings WORKSHOP_STAGE=production --output none
+if ($LASTEXITCODE -ne 0) { throw 'Setting configuration failed.' }
+$publishDir = Join-Path $workshopDir 'publish'
+$package = Join-Path $workshopDir 'app.zip'
+dotnet publish --configuration Release --output $publishDir
+if ($LASTEXITCODE -ne 0) { throw 'Publishing failed.' }
+Compress-Archive -Path (Join-Path $publishDir '*') -DestinationPath $package -Force
+az webapp deploy --resource-group $resourceGroup --name $appName --src-path $package --type zip
+if ($LASTEXITCODE -ne 0) { throw 'Deployment failed.' }</pre>
+          <p>Wait for the deployment command to finish successfully. Do not place secrets in the source, ZIP, command history, or <code>WORKSHOP_STAGE</code>.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/quickstart-dotnetcore" target="_blank" rel="noopener">Deploy an ASP.NET Core app</a>, <a href="https://learn.microsoft.com/azure/app-service/deploy-zip" target="_blank" rel="noopener">ZIP deployment</a>, <a href="https://learn.microsoft.com/azure/app-service/configure-common" target="_blank" rel="noopener">App settings</a></div>
+        </section>
+        <section id="test" class="section-card reveal">
+          <h2>Test and Verify</h2>
+          <ol><li>Copy the actual default domain from the app's <strong>Overview</strong> page.</li><li>Replace the placeholder below and call the endpoints.</li></ol>
+          <span class="code-label">PowerShell 7</span>
+          <pre class="code" data-lang="powershell">$prodUrl = 'https://&lt;actual-default-hostname&gt;'
+Invoke-RestMethod "$prodUrl/"
+Invoke-RestMethod "$prodUrl/health"
+Invoke-RestMethod "$prodUrl/configuration-status"</pre>
+          <ul class="checklist"><li><code>/</code> reports version <code>1</code> and stage <code>production</code>.</li><li><code>/health</code> reports <code>ok</code>.</li><li><code>/configuration-status</code> reports <code>secretAvailable: false</code> until Lab 04 configures a reference.</li></ul>
+        </section>
+        <section id="troubleshoot" class="section-card reveal"><h2>Troubleshooting</h2><div class="table-wrap"><table><thead><tr><th>Symptom</th><th>Check</th></tr></thead><tbody>
+          <tr><td>Template or publish fails</td><td>Verify the .NET 10 SDK, network access for restore, and that your terminal is in the project directory.</td></tr>
+          <tr><td>Deployment fails or returns the default page</td><td>Check the selected subscription and app name, deployment output, runtime stack, and that the ZIP contains the publish files at its root.</td></tr>
+          <tr><td>Wrong or missing stage</td><td>Check the production app setting and allow the app to restart. Use the exact default domain from the portal.</td></tr>
+        </tbody></table></div></section>
+        <section id="cleanup" class="section-card reveal"><h2>Cleanup and References</h2><p>Keep the app, local project, and resources for Lab 03. If you stop, delete only your dedicated group after replacing the placeholder.</p><span class="code-label">PowerShell 7 / Azure CLI</span><pre class="code" data-lang="powershell">az group delete --name 'rg-asw-&lt;suffix&gt;' --yes --no-wait</pre><p>The plan incurs charges until deletion completes; remove your local lab project separately when no longer needed.</p><div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/deploy-zip" target="_blank" rel="noopener">ZIP deployment</a>, <a href="https://learn.microsoft.com/azure/azure-resource-manager/management/manage-resource-groups-portal" target="_blank" rel="noopener">Resource group cleanup</a></div></section>
+        <nav class="pager" aria-label="Lab pagination"><a class="prev" href="lab01-create-app.html"><small>Previous</small><strong>&larr; Lab 01: Create an App</strong></a><a class="next" href="lab03-release-observe.html"><small>Next</small><strong>Lab 03: Release and Observe &rarr;</strong></a></nav>
+      </main>
+      <aside class="toc" aria-label="Table of contents"><h3>On This Page</h3><a href="#scenario">Scenario</a><a href="#architecture">Architecture</a><a href="#prerequisites">Prerequisites</a><a href="#build">Build</a><a href="#test">Test and Verify</a><a href="#troubleshoot">Troubleshooting</a><a href="#cleanup">Cleanup</a></aside>
+    </div>
+  </div>
+  <script type="module" src="../assets/site.js"></script>
+</body>
+</html>

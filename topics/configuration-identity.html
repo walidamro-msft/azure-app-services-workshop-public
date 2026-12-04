@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Configuration and Identity &middot; Azure App Service Workshop</title>
+  <meta name="description" content="Separate app settings from code and use managed identities and Key Vault references to protect application secrets." />
+  <script>(function(){var t=localStorage.getItem("workshop-theme");document.documentElement.setAttribute("data-theme",(t==="light"||t==="dark")?t:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));})();</script>
+  <link rel="icon" type="image/svg+xml" href="../images/azure/10035-icon-service-App-Services.svg" />
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body data-root=".." data-active="configuration-identity">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../index.html">Home</a><span class="sep">/</span><span>Topics</span><span class="sep">/</span><span>Configuration and Identity</span></nav>
+    <header class="hero"><h1>Configuration and Identity</h1><p class="subtitle">Keep environment-specific values out of your build and access secrets without embedding credentials.</p><div class="badge-row"><span class="badge">Security</span><span class="badge">L300</span><span class="badge">~10 min</span></div></header>
+    <div class="layout">
+      <main class="content">
+        <section id="settings" class="section-card reveal">
+          <h2>Application Settings</h2>
+          <p>App Service supplies app settings to your application as environment variables. You can use the same build with different configuration in development, staging, and production.</p>
+          <p>Changing app settings restarts the app. For slot swaps, mark settings that must stay with their environment as deployment slot settings.</p>
+          <p>For the other <strong>Configuration</strong> controls, see <a href="app-service-features.html#stack-settings">stack selection, release channels, and startup commands</a>, <a href="app-service-features.html#health-check">Health check</a>, <a href="app-service-features.html#path-mappings">path mappings and storage mounts</a>, and <a href="app-service-features.html#error-pages">error pages</a>.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/configure-common" target="_blank" rel="noopener">Configure app settings</a>, <a href="https://learn.microsoft.com/azure/app-service/deploy-staging-slots" target="_blank" rel="noopener">Slot settings</a></div>
+        </section>
+        <section id="identity" class="section-card reveal">
+          <h2>Managed Identity</h2>
+          <div class="diagram-wrap"><pre class="mermaid">
+flowchart LR
+    APP[App Service app] --> ID[Managed identity]
+    ID --> ROLE[Azure role assignment]
+    ROLE --> KV[(Key Vault secret)]
+    KV --> APP
+    class APP,ID azure
+    class ROLE neutral
+    class KV data
+          </pre></div>
+          <p class="diagram-caption">The app identity needs authorization and network access to the vault.</p>
+          <p>A system-assigned identity is tied to the app or slot that enables it. A user-assigned identity is a separate resource that can be assigned to supported resources and authorized in advance. Compare both portal tabs in <a href="app-service-features.html#identity">Identity: system assigned vs. user assigned</a>.</p>
+          <p>Grant the identity only the permissions it needs at the narrowest practical scope. A managed identity removes the need to place an application credential in your code, but it does not replace authorization or network controls.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/overview-managed-identity" target="_blank" rel="noopener">Managed identities in App Service</a>, <a href="https://learn.microsoft.com/azure/role-based-access-control/role-assignments-portal" target="_blank" rel="noopener">Azure role assignments</a></div>
+        </section>
+        <section id="key-vault" class="section-card reveal">
+          <h2>Key Vault References</h2>
+          <p>A Key Vault reference in an app setting or connection string lets App Service resolve a secret and make it available to the app like another setting. Your code reads the same variable; no code change is required. References use the app's system-assigned identity by default; set <code>keyVaultReferenceIdentity</code> to use a user-assigned identity instead.</p>
+          <div class="diagram-wrap"><pre class="mermaid">
+sequenceDiagram
+    autonumber
+    participant P as App Service platform
+    participant MI as Managed identity
+    participant KV as Key Vault
+    participant A as App code
+    P->>MI: Request token
+    MI-->>P: Access token
+    P->>KV: Get secret
+    KV-->>P: Secret value
+    P->>A: Environment variable
+    Note over P: Cached, refetched every 24 hours
+          </pre></div>
+          <p class="diagram-caption">The platform, not your code, resolves the reference by using the app's identity.</p>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Reference format</th><th>Example value</th></tr></thead>
+            <tbody>
+              <tr><td>Secret URI</td><td><code>@Microsoft.KeyVault(SecretUri=https://&lt;vault-name&gt;.vault.azure.net/secrets/&lt;secret-name&gt;)</code></td></tr>
+              <tr><td>Vault and secret name</td><td><code>@Microsoft.KeyVault(VaultName=&lt;vault-name&gt;;SecretName=&lt;secret-name&gt;)</code></td></tr>
+            </tbody>
+          </table></div>
+          <p>To add one in the portal, open <strong>Environment variables</strong>, select <strong>Add</strong> on <strong>App settings</strong> or <strong>Connection strings</strong>, enter the reference as the <strong>Value</strong>, and apply the change. The identity needs <strong>Key Vault Secrets User</strong> for a vault using Azure RBAC, or the <strong>Get</strong> secret permission for a vault using access policies. A network-restricted vault must allow the virtual network your app uses, not its public outbound IP addresses.</p>
+          <div class="cheat">
+            <div class="cheat-item tone-orange"><h3>Rotation</h3><p>Without a version, the app uses the latest secret version within 24 hours. Any configuration change restarts the app and refetches every referenced secret immediately.</p></div>
+            <div class="cheat-item tone-blue"><h3>Slots</h3><p>Use a separate vault per environment and mark settings that use Key Vault references as deployment slot settings.</p></div>
+            <div class="cheat-item tone-red"><h3>Troubleshooting</h3><p>If resolution fails, the app receives the literal <code>@Microsoft.KeyVault(...)</code> string. Open the setting to read its status, or run <strong>Key Vault Application Settings Diagnostics</strong> in <strong>Diagnose and solve problems</strong>. No status message means invalid syntax.</p></div>
+          </div>
+          <div class="callout danger"><strong>Avoid:</strong> Never put real secrets in source code, logs, screenshots, URLs, or responses. A reference does not remove the need to restrict access to the running application and its settings.</div>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/app-service-key-vault-references" target="_blank" rel="noopener">Key Vault references</a></div>
+        </section>
+        <section id="next" class="section-card reveal"><h2>Next Steps</h2><p>Set a nonsecret value in <a href="../labs/lab02-deploy-configure.html">Lab 02</a> and use a managed identity with a Key Vault reference in <a href="../labs/lab04-managed-identity.html">Lab 04</a>. Continue with <a href="networking-security.html">Networking and Security</a>.</p></section>
+        <nav class="pager" aria-label="Workshop pagination"><a class="prev" href="deployment-releases.html"><small>Previous</small><strong>&larr; Deployment and Releases</strong></a><a class="next" href="networking-security.html"><small>Next</small><strong>Networking and Security &rarr;</strong></a></nav>
+      </main>
+      <aside class="toc" aria-label="Table of contents"><h3>On This Page</h3><a href="#settings">Application Settings</a><a href="#identity">Managed Identity</a><a href="#key-vault">Key Vault References</a><a href="#next">Next Steps</a></aside>
+    </div>
+  </div>
+  <script type="module" src="../assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Detailed Training Guide &middot; Azure App Service Workshop</title>
+  <meta name="description" content="Prepare the Azure App Service Workshop with module talk tracks, lab checkpoints, prerequisites, and troubleshooting guidance." />
+  <script>(function(){var t=localStorage.getItem("workshop-theme");document.documentElement.setAttribute("data-theme",(t==="light"||t==="dark")?t:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));})();</script>
+  <link rel="icon" type="image/svg+xml" href="../images/azure/10035-icon-service-App-Services.svg" />
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body data-root=".." data-active="trainer">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../index.html">Workshop Home</a><span class="sep">/</span><a href="index.html">Trainer Hub</a><span class="sep">/</span><span>Detailed Training Guide</span></nav>
+    <header class="hero"><h1>Detailed Training Guide</h1><p class="subtitle">Prepare access, lead the concept discussions, and check progress through the four connected labs.</p><div class="badge-row"><span class="badge">Trainer-only</span><span class="badge">Facilitation guide</span></div></header>
+    <div class="layout">
+      <main class="content">
+        <section id="prepare" class="section-card reveal"><h2>Before the Session</h2><ul>
+          <li>Confirm that attendees can use a nonproduction subscription, create the listed resources, and obtain a slot-capable Linux plan in their chosen region. Check quota and expected cost.</li>
+          <li>Arrange Key Vault secret creation and role-assignment permission for Lab 04. Have an authorized administrator available if attendees cannot assign roles themselves.</li>
+          <li>Ask attendees to install VS Code, PowerShell 7, Azure CLI, and the .NET 10 SDK before the session. Reserve a unique resource suffix for each attendee.</li>
+          <li>Review the current Microsoft Learn links and portal labels. Do not copy subscription identifiers, names, credentials, or live secrets into shared screenshots.</li>
+        </ul></section>
+        <section id="platform" class="section-card reveal"><h2>Platform and Hosting Talk Track</h2><ul>
+          <li><a href="../topics/overview.html">Overview:</a> contrast the managed hosting platform with the application and data responsibilities that remain with the team.</li>
+          <li><a href="../topics/app-service-plans.html">Plans:</a> emphasize shared capacity and continued charges until deletion. Use the East US Linux S1 example to show how instances and hours affect compute cost; other services and actual agreements affect the total.</li>
+          <li><a href="../topics/hosting-isolation.html">Hosting and isolation:</a> compare the Windows and Linux language stacks; built-in Python and PHP are Linux-only. Contrast Managed Instance's Windows customization and Pv4/Pmv4 requirements with ASE and ordinary App Service. Private connectivity alone does not imply ASE.</li>
+          <li><a href="../topics/app-service-features.html">App Service Configuration and Features:</a> offer this optional 15-minute reference outside the four-hour agenda. It now includes connection-string types and environment-variable prefixes, Key Vault references as setting values, identity-provider choices, the managed-identity comparison, plus expanded stack, Health check, Path mappings, and Error pages guidance. Use it to distinguish incoming authentication from the app's managed identity, WebJobs from automation Tasks, and app Health check from Resource Health.</li>
+        </ul><p>Checkpoint: attendees can explain the difference between an app, a plan, and a slot before starting Lab 01.</p></section>
+        <section id="delivery" class="section-card reveal"><h2>Delivery and Identity Talk Track</h2><ul>
+          <li><a href="../topics/deployment-releases.html">Deployment:</a> distinguish the artifact, slot-specific settings, the swap, and external changes that a swap cannot reverse. Explain the custom-image-to-registry-to-App-Service flow and managed-identity image pulls; the linked container quickstart is separate from the four labs.</li>
+          <li><a href="../topics/configuration-identity.html">Configuration and identity:</a> distinguish application settings from secrets, then explain the identity, authorization, and network requirements for a Key Vault reference. App Service resolves the reference; the application reads the resulting setting as usual.</li>
+        </ul><p>Checkpoint: Lab 02 returns version <code>1</code> and stage <code>production</code>; no real secret is used.</p></section>
+        <section id="features" class="section-card reveal"><h2>Optional Feature Reference: 15-Minute Facilitation</h2><p>Use this outline only when you have time beyond the four-hour agenda. Keep portal walkthroughs conceptual; Lab 04 provides the hands-on Key Vault reference exercise.</p><div class="table-wrap"><table><thead><tr><th>Time</th><th>Focus</th><th>Trainer emphasis</th></tr></thead><tbody>
+          <tr><td>0&ndash;3 min</td><td><a href="../topics/app-service-features.html#environment-variables">Environment variables</a> and <a href="../topics/app-service-features.html#connection-strings">connection strings</a></td><td>App settings are environment variables and changes restart the app. Explain <strong>Name</strong>, <strong>Value</strong>, <strong>Type</strong>, and <strong>Deployment slot setting</strong>. Show how a type adds a runtime prefix, such as <code>SQLAZURECONNSTR_</code>; for .NET, mention the documented <strong>Custom</strong> workaround for PostgreSQL, Notification Hub, Service Bus, Event Hub, Document Db, and Redis Cache. Never display a real value.</td></tr>
+          <tr><td>3&ndash;6 min</td><td><a href="../topics/app-service-features.html#key-vault-variables">Environment variables from Key Vault</a></td><td>Walk through managed identity, secret-read authorization, setting the reference as the value, and verifying resolution. Mention network access, slot-specific settings, and that unversioned references refresh within 24 hours; a configuration change triggers an immediate refresh. Do not treat a nonempty setting as proof of resolution.</td></tr>
+          <tr><td>6&ndash;10 min</td><td><a href="../topics/app-service-features.html#authentication">Authentication</a> and <a href="../topics/app-service-features.html#identity">Identity</a></td><td>Authentication is for incoming users; managed identity is the app's outbound identity. Point out that the provider list includes Microsoft, Apple (preview), Facebook, GitHub, Google, Twitter (called X in current Learn documentation), and OpenID Connect. For Microsoft workforce setup, the <strong>Permissions</strong> tab adds Microsoft Graph permissions. Contrast system-assigned lifecycle-bound identity with a separately managed, shareable user-assigned identity; both still need least-privilege role assignments.</td></tr>
+          <tr><td>10&ndash;15 min</td><td><a href="../topics/app-service-features.html#stack-settings">Stack settings</a>, <a href="../topics/app-service-features.html#health-check">Health check</a>, <a href="../topics/app-service-features.html#path-mappings">Path mappings</a>, and <a href="../topics/app-service-features.html#error-pages">Error pages</a></td><td>Separate runtime selection and Linux patch cadence from application releases. Distinguish storage mounts from Windows virtual paths. Explain that Health check needs an app endpoint and enough healthy instances to reroute traffic; error-page controls require Premium and affect only supported platform errors unless <strong>Apply to all requests</strong> is selected.</td></tr>
+        </tbody></table></div><p>Use the linked topic sections for full limits, platform-specific behavior, and Microsoft Learn sources. The outline is a teaching sequence, not a substitute for checking current portal labels.</p></section>
+        <section id="operations" class="section-card reveal"><h2>Operations and Migration Talk Track</h2><ul>
+          <li><a href="../topics/networking-security.html">Networking:</a> ask attendees to trace inbound private access and outbound virtual network integration separately.</li>
+          <li><a href="../topics/scaling-reliability.html">Scaling and reliability:</a> contrast vertical and horizontal scaling, compare manual, autoscale, and automatic scaling, then walk the failure scopes: instance (health check), zone (zone-redundant Premium plan), and region (second region with Front Door and replicated data). Clarify that App Service does not replicate an app to another region, and leave App Configuration geo-replication for the deep dive. Also clarify that the lab's simple health endpoint is not a production dependency check.</li>
+          <li><a href="../topics/geo-replication.html">Geo-replication:</a> use the Learn overview image to show that the app configures only the origin endpoint and the provider discovers replicas. Stress write-anywhere with eventual consistency, the failover triggers (5xx, 429, network errors; not authentication errors), the Front Door exception, and that each replica is billed like a store.</li>
+          <li><a href="../topics/monitoring.html">Monitoring:</a> relate a user-visible error to app and plan metrics, configured logs, Application Insights, and an actionable alert. Offer the <a href="../topics/monitoring-diagnostics.html">Diagnostics</a> deep dive outside the four-hour agenda.</li>
+          <li><a href="../topics/architecture-migration.html">Migration:</a> inspect runtime, state, external dependencies, and operational requirements before choosing a hosting target.</li>
+        </ul></section>
+        <section id="labs" class="section-card reveal"><h2>Lab Facilitation</h2><div class="table-wrap"><table><thead><tr><th>Lab</th><th>Checkpoint and common blocker</th></tr></thead><tbody>
+          <tr><td>01</td><td>The paid plan and app exist in a dedicated group. Resolve unavailable names, SKU quota, or region restrictions before continuing.</td></tr>
+          <tr><td>02</td><td>Production returns version <code>1</code> and stage <code>production</code>. Check the actual default hostname and the ZIP root if deployment fails.</td></tr>
+          <tr><td>03</td><td>Version <code>2</code> reaches production and the swap back restores version <code>1</code>. Confirm both slot-specific stage values and Linux log-stream settings.</td></tr>
+          <tr><td>04</td><td>The portal reports a resolved reference and the endpoint returns only a boolean. Allow time for role propagation; verify the production identity and vault scope.</td></tr>
+        </tbody></table></div><p>Keep Lab 03 before Lab 04. Do not ask attendees to weaken organizational policy or share a secret to troubleshoot.</p></section>
+        <section id="wrap" class="section-card reveal"><h2>Wrap-up and Cleanup</h2><p>Allow the final ten minutes for questions and deletion. Confirm attendees target only their dedicated resource group, understand that deletion is asynchronous, and know that a soft-deleted vault name remains reserved during retention.</p><p>Use the <a href="../labs/lab04-managed-identity.html#cleanup">final cleanup instructions</a> and the <a href="index.html#agenda">agenda</a> to close the session.</p></section>
+        <nav class="pager" aria-label="Workshop pagination"><a class="prev" href="index.html"><small>Previous</small><strong>&larr; Trainer Hub</strong></a><a class="next" href="../index.html"><small>Next</small><strong>Workshop Home &rarr;</strong></a></nav>
+      </main>
+      <aside class="toc" aria-label="Table of contents"><h3>On This Page</h3><a href="#prepare">Before the Session</a><a href="#platform">Platform and Hosting</a><a href="#delivery">Delivery and Identity</a><a href="#features">Optional Feature Reference</a><a href="#operations">Operations and Migration</a><a href="#labs">Lab Facilitation</a><a href="#wrap">Wrap-up and Cleanup</a></aside>
+    </div>
+  </div>
+  <script type="module" src="../assets/site.js"></script>
+</body>
+</html>

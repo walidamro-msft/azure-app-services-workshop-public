@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab 04: Managed Identity and Key Vault &middot; Azure App Service Workshop</title>
+  <meta name="description" content="Enable a system-assigned identity, grant scoped Key Vault access, and verify an App Service Key Vault reference without exposing a secret." />
+  <script>(function(){var t=localStorage.getItem("workshop-theme");document.documentElement.setAttribute("data-theme",(t==="light"||t==="dark")?t:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));})();</script>
+  <link rel="icon" type="image/svg+xml" href="../images/azure/10035-icon-service-App-Services.svg" />
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body data-root=".." data-active="lab04-managed-identity">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../index.html">Home</a><span class="sep">/</span><a href="index.html">Labs</a><span class="sep">/</span><span>Lab 04</span></nav>
+    <header class="hero"><h1>Lab 04: Managed Identity and Key Vault</h1><p class="subtitle">Give the production app least-privilege access to a demonstration secret without embedding credentials.</p><div class="badge-row"><span class="badge">Portal + CLI</span><span class="badge">L300</span><span class="badge">~35 min</span></div></header>
+    <div class="layout">
+      <main class="content">
+        <section id="scenario" class="section-card reveal"><h2>Scenario and Objectives</h2><p>Your application needs a value that should not be stored in its deployment package. You will use a system-assigned identity and a Key Vault reference, then verify only the resolution status.</p><ul><li>Enable the production app's managed identity.</li><li>Create a vault and assign scoped roles.</li><li>Configure and verify a Key Vault reference without displaying the value.</li></ul><div class="callout"><strong>Related topic:</strong> <a href="../topics/configuration-identity.html">Configuration and Identity</a></div></section>
+        <section id="architecture" class="section-card reveal"><h2>Architecture</h2>
+          <div class="diagram-wrap"><pre class="mermaid">
+flowchart LR
+    U[Client] --> APP[Production app]
+    APP --> ID[Managed identity]
+    ID --> ROLE[Secrets User role]
+    ROLE --> KV[(Key Vault)]
+    KV --> APP
+    APP --> RESULT[Status only]
+    class U external
+    class APP,ID azure
+    class ROLE neutral
+    class KV data
+    class RESULT success
+          </pre></div>
+          <p class="diagram-caption">The production identity reads the secret; the sample endpoint returns only a status flag.</p>
+        </section>
+        <section id="prerequisites" class="section-card reveal">
+          <h2>Prerequisites and Names</h2>
+          <ul><li>Complete <a href="lab03-release-observe.html">Lab 03</a>; production should be back on version <code>1</code>.</li><li>Use the same nonproduction subscription and dedicated resource group. You need permission to create a Key Vault, create secrets, and write Azure role assignments at the vault scope. If you cannot assign roles, ask an authorized administrator to make the specified assignments.</li><li>Use the portal and PowerShell 7 with Azure CLI signed in to that subscription.</li></ul>
+          <div class="table-wrap"><table><thead><tr><th>Item</th><th>Name or value</th></tr></thead><tbody>
+            <tr><td>Resource group</td><td><code>rg-asw-&lt;suffix&gt;</code></td></tr><tr><td>Production app</td><td><code>app-asw-&lt;suffix&gt;</code></td></tr><tr><td>Key vault</td><td><code>kv-asw-&lt;suffix&gt;</code></td></tr><tr><td>Secret name</td><td><code>workshop-demo-secret</code></td></tr><tr><td>App setting</td><td><code>WORKSHOP_SECRET</code></td></tr>
+          </tbody></table></div>
+          <div class="callout warning"><strong>Important:</strong> Use a new vault and a made-up demonstration value, never a real credential. The public network access used here is for the exercise; follow your organization's security policies.</div>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/role-based-access-control/role-assignments-portal" target="_blank" rel="noopener">Role-assignment prerequisites</a>, <a href="https://learn.microsoft.com/azure/key-vault/general/rbac-guide" target="_blank" rel="noopener">Key Vault data-plane roles</a></div>
+        </section>
+        <section id="build" class="section-card reveal">
+          <h2>Build</h2>
+          <h3>Step 1: Enable the Production Identity</h3>
+          <ol><li>Open the production web app in the Azure portal, not the staging slot.</li><li>Select <strong>Settings</strong> &gt; <strong>Identity</strong>.</li><li>On <strong>System assigned</strong>, set <strong>Status</strong> to <strong>On</strong>.</li><li>Select <strong>Save</strong> and confirm.</li></ol>
+          <p>Wait until the identity is created before assigning its role.</p>
+          <h3>Step 2: Create the Vault</h3>
+          <ol>
+            <li>In the portal, search for <strong>Key vaults</strong> and select <strong>Create</strong>.</li>
+            <li>Select the same subscription, dedicated resource group, and region as the app.</li>
+            <li>Enter the unique vault name from the names table and select the Standard pricing tier.</li>
+            <li>Choose <strong>Azure role-based access control</strong> as the permission model.</li>
+            <li>Allow public network access for this isolated demonstration only, if permitted by your organization.</li>
+            <li>Review the recovery and other settings, then create the vault.</li>
+          </ol>
+          <p>If policy requires a private vault, use an approved private network and DNS configuration instead; the public-endpoint steps alone will not provide that connectivity.</p>
+          <h3>Step 3: Assign Vault Roles</h3>
+          <ol>
+            <li>Open the new vault and select <strong>Access control (IAM)</strong> &gt; <strong>Add</strong> &gt; <strong>Add role assignment</strong>.</li>
+            <li>Select <strong>Key Vault Secrets Officer</strong>, select your signed-in user as the member, and complete <strong>Review + assign</strong>. Skip this assignment if you already have permission to create the lab secret.</li>
+            <li>Start another role assignment at the vault scope and select <strong>Key Vault Secrets User</strong>.</li>
+            <li>On <strong>Members</strong>, choose <strong>Managed identity</strong>, select the production App Service identity, and complete <strong>Review + assign</strong>.</li>
+          </ol>
+          <p>Role assignments can take time to propagate. The user role creates the demonstration secret; the app identity receives only secret-read access for this vault.</p>
+          <h3>Step 4: Create a Demonstration Secret</h3>
+          <ol><li>In the vault, select <strong>Objects</strong> &gt; <strong>Secrets</strong> &gt; <strong>Generate/Import</strong>.</li><li>Use <strong>Manual</strong>, enter <code>workshop-demo-secret</code> as the name, and enter a made-up noncredential value.</li><li>Select <strong>Create</strong> and confirm the secret appears in the list.</li></ol>
+          <p>Do not copy the value into source, terminal output, logs, screenshots, or chat.</p>
+          <h3>Step 5: Add the Reference</h3>
+          <ol>
+            <li>Open the production app and select <strong>Settings</strong> &gt; <strong>Environment variables</strong>.</li>
+            <li>Add an app setting named <code>WORKSHOP_SECRET</code>.</li>
+            <li>Set its value to the reference below, replacing the vault name with your own.</li>
+            <li>Mark it as a <strong>Deployment slot setting</strong>, apply the change, and confirm the restart.</li>
+          </ol>
+          <span class="code-label">App setting value</span><pre class="code" data-lang="text">@Microsoft.KeyVault(VaultName=kv-asw-&lt;suffix&gt;;SecretName=workshop-demo-secret)</pre>
+          <p>In the app setting's edit dialog, inspect the reference status without revealing the value. The app setting is specific to production; the staging slot has a different identity and is not authorized by this exercise.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/overview-managed-identity" target="_blank" rel="noopener">Enable managed identity</a>, <a href="https://learn.microsoft.com/azure/key-vault/secrets/quick-create-portal" target="_blank" rel="noopener">Create a secret</a>, <a href="https://learn.microsoft.com/azure/app-service/app-service-key-vault-references" target="_blank" rel="noopener">Key Vault references</a></div>
+        </section>
+        <section id="test" class="section-card reveal">
+          <h2>Test and Verify</h2>
+          <ol><li>Copy the production app's actual default domain from its <strong>Overview</strong> page.</li><li>Replace the placeholder and call the status endpoint.</li></ol>
+          <span class="code-label">PowerShell 7</span><pre class="code" data-lang="powershell">$prodUrl = 'https://&lt;actual-production-hostname&gt;'
+Invoke-RestMethod "$prodUrl/configuration-status"</pre>
+          <ul class="checklist"><li>The portal reports that the Key Vault reference is resolved.</li><li>The endpoint reports <code>secretAvailable: true</code>, without returning the value.</li><li>The app identity has <strong>Key Vault Secrets User</strong> at the lab vault scope, not a broader administrative role.</li></ul>
+          <p>The boolean is a demonstration check, not an independent proof of vault authorization. Confirm the portal reference status as well.</p>
+        </section>
+        <section id="troubleshoot" class="section-card reveal">
+          <h2>Troubleshooting</h2>
+          <div class="table-wrap"><table><thead><tr><th>Symptom</th><th>Check</th></tr></thead><tbody>
+            <tr><td>Cannot create the secret</td><td>Check your vault data-plane role and allow time for role propagation; a control-plane role alone may not grant secret access.</td></tr>
+            <tr><td>Reference unresolved or status is false</td><td>Check the reference syntax, vault and secret names, production identity, vault role, network access, and the status in the setting's edit dialog.</td></tr>
+            <tr><td>Staging cannot resolve the value</td><td>This lab authorizes only production. Configure and authorize a separate staging identity and environment-specific vault before using a reference there.</td></tr>
+          </tbody></table></div>
+          <p>After correcting permissions and allowing propagation, force a reference refresh without printing the secret. Replace the suffix and run:</p>
+          <span class="code-label">PowerShell 7 / Azure CLI</span>
+          <pre class="code" data-lang="powershell">$suffix = '&lt;your-unique-suffix&gt;'
+$resourceGroup = "rg-asw-$suffix"
+$appName = "app-asw-$suffix"
+$appId = az webapp show --resource-group $resourceGroup --name $appName --query id --output tsv
+if ($LASTEXITCODE -ne 0 -or -not $appId) { throw 'Could not find the app.' }
+az rest --method post --uri "https://management.azure.com${appId}/config/configreferences/appsettings/refresh?api-version=2022-03-01" --output none
+if ($LASTEXITCODE -ne 0) { throw 'Reference refresh failed.' }</pre>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/app-service-key-vault-references" target="_blank" rel="noopener">Reference refresh and troubleshooting</a></div>
+        </section>
+        <section id="cleanup" class="section-card reveal">
+          <h2>Cleanup and References</h2>
+          <p>When all labs are complete, delete only your dedicated lab resource group. Replace the placeholder and confirm the name before running:</p>
+          <span class="code-label">PowerShell 7 / Azure CLI</span><pre class="code" data-lang="powershell">az group delete --name 'rg-asw-&lt;suffix&gt;' --yes --no-wait</pre>
+          <p>Deletion is asynchronous; confirm in the portal that the group and paid plan are gone. Remove the local sample project when you no longer need it. A deleted vault is soft-deleted and its name remains reserved during the retention period; do not purge it unless authorized and needed.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/azure-resource-manager/management/manage-resource-groups-portal" target="_blank" rel="noopener">Delete a resource group</a>, <a href="https://learn.microsoft.com/azure/key-vault/general/soft-delete-overview" target="_blank" rel="noopener">Key Vault soft-delete</a></div>
+        </section>
+        <nav class="pager" aria-label="Lab pagination"><a class="prev" href="lab03-release-observe.html"><small>Previous</small><strong>&larr; Lab 03: Release and Observe</strong></a><a class="next" href="../index.html"><small>Next</small><strong>Workshop Home &rarr;</strong></a></nav>
+      </main>
+      <aside class="toc" aria-label="Table of contents"><h3>On This Page</h3><a href="#scenario">Scenario</a><a href="#architecture">Architecture</a><a href="#prerequisites">Prerequisites</a><a href="#build">Build</a><a href="#test">Test and Verify</a><a href="#troubleshoot">Troubleshooting</a><a href="#cleanup">Cleanup</a></aside>
+    </div>
+  </div>
+  <script type="module" src="../assets/site.js"></script>
+</body>
+</html>

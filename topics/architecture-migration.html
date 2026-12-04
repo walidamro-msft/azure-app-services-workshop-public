@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Architecture and Migration &middot; Azure App Service Workshop</title>
+  <meta name="description" content="Assess an existing web application, choose an App Service hosting target, and plan deployment, security, and operations." />
+  <script>(function(){var t=localStorage.getItem("workshop-theme");document.documentElement.setAttribute("data-theme",(t==="light"||t==="dark")?t:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));})();</script>
+  <link rel="icon" type="image/svg+xml" href="../images/azure/10035-icon-service-App-Services.svg" />
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body data-root=".." data-active="architecture-migration">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../index.html">Home</a><span class="sep">/</span><span>Topics</span><span class="sep">/</span><span>Architecture and Migration</span></nav>
+    <header class="hero"><h1>Architecture and Migration</h1><p class="subtitle">Assess a workload, choose an appropriate target, and validate the whole application before cutover.</p><div class="badge-row"><span class="badge">Architecture</span><span class="badge">L300</span><span class="badge">~7 min</span></div></header>
+    <div class="layout">
+      <main class="content">
+        <section id="architecture" class="section-card reveal">
+          <h2>Design the Whole System</h2>
+          <div class="diagram-wrap"><pre class="mermaid">
+flowchart LR
+    CLIENT[Clients] --> APP[App Service app]
+    PIPE[Delivery pipeline] --> APP
+    APP --> DATA[(Data services)]
+    APP --> KV[(Key Vault)]
+    APP --> MON[Monitoring]
+    class CLIENT,PIPE external
+    class APP azure
+    class DATA,KV data
+    class MON neutral
+          </pre></div>
+          <p class="diagram-caption">A production design must cover delivery, dependencies, identity, network paths, and operations together.</p>
+          <p>Choose the <a href="hosting-isolation.html">hosting boundary</a>, <a href="networking-security.html">network paths</a>, and <a href="scaling-reliability.html">reliability controls</a> from workload requirements. Include data, external integrations, access control, monitoring, and recovery rather than treating the web app as the entire solution.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/networking-features" target="_blank" rel="noopener">Networking features</a>, <a href="https://learn.microsoft.com/azure/reliability/reliability-app-service" target="_blank" rel="noopener">App Service reliability</a></div>
+        </section>
+        <section id="assessment" class="section-card reveal">
+          <h2>Assess Before Migrating</h2>
+          <div class="table-wrap"><table><thead><tr><th>Inspect</th><th>Questions to answer</th></tr></thead><tbody>
+            <tr><td>Runtime and dependencies</td><td>Which runtime, native components, scheduled work, and operating-system features does the app require?</td></tr>
+            <tr><td>State and data</td><td>Where are session state, files, databases, and secrets stored? Can they be accessed and recovered?</td></tr>
+            <tr><td>Identity and network</td><td>Which callers and downstream services require authentication, authorization, DNS, or private routes?</td></tr>
+            <tr><td>Operations</td><td>How will you build, test, monitor, scale, release, and roll back the application?</td></tr>
+          </tbody></table></div>
+          <p>For .NET web apps, Microsoft documents discovery, assessment, and migration options. Assessments can identify readiness issues, blockers, and sizing recommendations; validate those recommendations against measured workload behavior.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/app-service-asp-net-migration" target="_blank" rel="noopener">Migrate .NET apps</a>, <a href="https://learn.microsoft.com/azure/app-service/app-service-migration-assess-net" target="_blank" rel="noopener">Assess .NET apps</a></div>
+        </section>
+        <section id="containers" class="section-card reveal">
+          <h2>Review Multi-Container Apps</h2>
+          <p>For an existing Docker Compose app on App Service, evaluate the documented migration to sidecars. Map each service, its image, port, settings, and dependencies; containers in the sidecar model share localhost and need distinct ports.</p>
+          <p>Back up the app, test the migrated configuration in a staging slot, and review the current feature limitations before a production swap. A sidecar migration is not automatically equivalent to a general-purpose container orchestrator.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/migrate-sidecar-multi-container-apps" target="_blank" rel="noopener">Migrate Docker Compose to sidecars</a></div>
+        </section>
+        <section id="next" class="section-card reveal"><h2>Next Steps</h2><p>Apply the core workflow in the <a href="../labs/index.html">four hands-on labs</a>, starting with <a href="../labs/lab01-create-app.html">Lab 01</a>.</p></section>
+        <nav class="pager" aria-label="Workshop pagination"><a class="prev" href="monitoring-diagnostics.html"><small>Previous</small><strong>&larr; Diagnostics</strong></a><a class="next" href="../labs/index.html"><small>Next</small><strong>Labs Overview &rarr;</strong></a></nav>
+      </main>
+      <aside class="toc" aria-label="Table of contents"><h3>On This Page</h3><a href="#architecture">Design the Whole System</a><a href="#assessment">Assess Before Migrating</a><a href="#containers">Multi-Container Apps</a><a href="#next">Next Steps</a></aside>
+    </div>
+  </div>
+  <script type="module" src="../assets/site.js"></script>
+</body>
+</html>

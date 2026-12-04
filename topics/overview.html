@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Azure App Service Overview &middot; Azure App Service Workshop</title>
+  <meta name="description" content="Understand the Azure App Service hosting model, its capabilities, and the responsibilities you retain when you deploy a web app." />
+  <script>(function(){var t=localStorage.getItem("workshop-theme");document.documentElement.setAttribute("data-theme",(t==="light"||t==="dark")?t:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));})();</script>
+  <link rel="icon" type="image/svg+xml" href="../images/azure/10035-icon-service-App-Services.svg" />
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body data-root=".." data-active="overview">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../index.html">Home</a><span class="sep">/</span><span>Topics</span><span class="sep">/</span><span>Overview</span></nav>
+    <header class="hero">
+      <h1>Azure App Service Overview</h1>
+      <p class="subtitle">Understand the hosting model and decide where App Service fits in your application architecture.</p>
+      <div class="badge-row"><span class="badge">Concepts</span><span class="badge">L300</span><span class="badge">~8 min</span></div>
+    </header>
+    <div class="layout">
+      <main class="content">
+        <section id="what-is" class="section-card reveal">
+          <h2>What Is Azure App Service?</h2>
+          <div class="quote-card"><p>Azure App Service is a managed platform for hosting web applications and APIs without managing the underlying servers yourself.</p><cite>Based on Microsoft Learn</cite></div>
+          <p>You deploy application code or a supported custom container to an app, and App Service provides the hosting environment. Your app runs on the compute defined by an App Service plan.</p>
+          <div class="cheat">
+            <div class="cheat-item tone-blue"><h3>Managed hosting</h3><p>Use a supported built-in runtime or bring a container image.</p></div>
+            <div class="cheat-item tone-green"><h3>Delivery</h3><p>Use deployment options and staging slots to release changes.</p></div>
+            <div class="cheat-item tone-orange"><h3>Operations</h3><p>Choose capacity, observe behavior, and scale for demand.</p></div>
+          </div>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/overview" target="_blank" rel="noopener">App Service overview</a></div>
+        </section>
+        <section id="how-it-works" class="section-card reveal">
+          <h2>How It Works</h2>
+          <div class="diagram-wrap"><pre class="mermaid">
+flowchart LR
+    U[Client] --> A[Web app]
+    A --> D[(Application data)]
+    A -.-> P[App Service plan]
+    A -.-> M[Monitoring]
+    class U external
+    class A,P azure
+    class D data
+    class M neutral
+          </pre></div>
+          <p class="diagram-caption">The app handles requests on plan compute and can use separate data and monitoring services.</p>
+          <p>The <strong>app</strong> is the deployment and configuration boundary. The <strong>plan</strong> determines the region, operating system, pricing tier, and compute available to apps in that plan. Data services and monitoring resources have their own configuration and costs.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/overview-hosting-plans" target="_blank" rel="noopener">App Service plans</a></div>
+        </section>
+        <section id="responsibilities" class="section-card reveal">
+          <h2>Your Responsibilities</h2>
+          <p>App Service manages the hosting platform; you still own application code, data, access decisions, configuration, and the design of your dependencies. Select a plan and operational controls that meet your workload's requirements.</p>
+          <div class="callout warning"><strong>Important:</strong> A managed platform does not make an application secure or highly available by itself. Test identity, network access, recovery, and deployment behavior for your workload.</div>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/overview" target="_blank" rel="noopener">App Service capabilities</a></div>
+        </section>
+        <section id="next" class="section-card reveal">
+          <h2>Next Steps</h2>
+          <p>Continue with <a href="app-service-plans.html">App Service Plans</a>, then create an app in <a href="../labs/lab01-create-app.html">Lab 01</a>.</p>
+        </section>
+        <nav class="pager" aria-label="Workshop pagination">
+          <a class="prev" href="../index.html"><small>Previous</small><strong>&larr; Workshop Home</strong></a>
+          <a class="next" href="app-service-plans.html"><small>Next</small><strong>App Service Plans &rarr;</strong></a>
+        </nav>
+      </main>
+      <aside class="toc" aria-label="Table of contents"><h3>On This Page</h3><a href="#what-is">What Is App Service?</a><a href="#how-it-works">How It Works</a><a href="#responsibilities">Your Responsibilities</a><a href="#next">Next Steps</a></aside>
+    </div>
+  </div>
+  <script type="module" src="../assets/site.js"></script>
+</body>
+</html>

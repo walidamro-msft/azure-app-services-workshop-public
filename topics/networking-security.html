@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Networking and Security &middot; Azure App Service Workshop</title>
+  <meta name="description" content="Distinguish inbound private access from outbound virtual network integration and layer authentication and network controls." />
+  <script>(function(){var t=localStorage.getItem("workshop-theme");document.documentElement.setAttribute("data-theme",(t==="light"||t==="dark")?t:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));})();</script>
+  <link rel="icon" type="image/svg+xml" href="../images/azure/10035-icon-service-App-Services.svg" />
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body data-root=".." data-active="networking-security">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../index.html">Home</a><span class="sep">/</span><span>Topics</span><span class="sep">/</span><span>Networking and Security</span></nav>
+    <header class="hero"><h1>Networking and Security</h1><p class="subtitle">Design inbound and outbound connectivity separately, then add identity and application controls.</p><div class="badge-row"><span class="badge">Architecture</span><span class="badge">L300</span><span class="badge">~10 min</span></div></header>
+    <div class="layout">
+      <main class="content">
+        <section id="directions" class="section-card reveal">
+          <h2>Separate Inbound and Outbound</h2>
+          <div class="diagram-wrap"><pre class="mermaid">
+flowchart LR
+    CLIENT[Private client] --> PE[Private endpoint]
+    PE --> APP[Web app]
+    APP --> VNET[VNet integration]
+    VNET --> DATA[(Private service)]
+    DNS[Private DNS] -.-> PE
+    class CLIENT external
+    class PE,APP,VNET azure
+    class DATA data
+    class DNS neutral
+          </pre></div>
+          <p class="diagram-caption">A private endpoint handles inbound traffic; VNet integration provides outbound connectivity.</p>
+          <p>Use a private endpoint when clients must reach the app privately. Use virtual network integration when the app needs outbound access to resources through a virtual network; integration does not make inbound access private.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/overview-private-endpoint" target="_blank" rel="noopener">Private endpoints</a>, <a href="https://learn.microsoft.com/azure/app-service/overview-vnet-integration" target="_blank" rel="noopener">Virtual network integration</a></div>
+        </section>
+        <section id="controls" class="section-card reveal">
+          <h2>Layer the Controls</h2>
+          <div class="cheat">
+            <div class="cheat-item tone-blue"><h3>Network</h3><p>Choose public access restrictions or private ingress, and design DNS and routing for the chosen path.</p></div>
+            <div class="cheat-item tone-green"><h3>Identity</h3><p>Authenticate callers and authorize their operations; use managed identities for supported downstream access.</p></div>
+            <div class="cheat-item tone-orange"><h3>Transport</h3><p>Require HTTPS and manage custom-domain certificates and their renewal where applicable.</p></div>
+          </div>
+          <p>Creating a private endpoint does not by itself prove that the public endpoint is unavailable. Explicitly review public network access, DNS resolution, and the paths used by deployment tools and slots.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/networking-features" target="_blank" rel="noopener">Networking features</a>, <a href="https://learn.microsoft.com/azure/app-service/overview-authentication-authorization" target="_blank" rel="noopener">App Service authentication and authorization</a></div>
+        </section>
+        <section id="decision" class="section-card reveal">
+          <h2>What to Inspect</h2>
+          <div class="table-wrap"><table><thead><tr><th>Requirement</th><th>Design question</th></tr></thead><tbody>
+            <tr><td>Private clients</td><td>Can each client resolve the app name to the intended private endpoint and route to it?</td></tr>
+            <tr><td>Private dependencies</td><td>Can the app resolve and reach each dependency through the required outbound path?</td></tr>
+            <tr><td>Access control</td><td>Which identity is authorized, and is the public path intentionally enabled or disabled?</td></tr>
+            <tr><td>Operations</td><td>Can deployment, monitoring, and incident-response tools reach the required endpoints?</td></tr>
+          </tbody></table></div>
+          <div class="callout warning"><strong>Important:</strong> The workshop's demonstration app and vault use public endpoints for simplicity. They are not a production network design.</div>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/networking-features" target="_blank" rel="noopener">Choose networking features</a></div>
+        </section>
+        <section id="next" class="section-card reveal"><h2>Next Steps</h2><p>Continue with <a href="scaling-reliability.html">Scaling and Reliability</a>. Review the identity and vault exercise in <a href="../labs/lab04-managed-identity.html">Lab 04</a>.</p></section>
+        <nav class="pager" aria-label="Workshop pagination"><a class="prev" href="configuration-identity.html"><small>Previous</small><strong>&larr; Configuration and Identity</strong></a><a class="next" href="scaling-reliability.html"><small>Next</small><strong>Scaling and Reliability &rarr;</strong></a></nav>
+      </main>
+      <aside class="toc" aria-label="Table of contents"><h3>On This Page</h3><a href="#directions">Inbound and Outbound</a><a href="#controls">Layer the Controls</a><a href="#decision">What to Inspect</a><a href="#next">Next Steps</a></aside>
+    </div>
+  </div>
+  <script type="module" src="../assets/site.js"></script>
+</body>
+</html>

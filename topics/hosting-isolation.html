@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hosting and Isolation &middot; Azure App Service Workshop</title>
+  <meta name="description" content="Compare Windows and Linux runtimes, multitenant App Service, App Service Environment, and Managed Instance hosting options." />
+  <script>(function(){var t=localStorage.getItem("workshop-theme");document.documentElement.setAttribute("data-theme",(t==="light"||t==="dark")?t:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));})();</script>
+  <link rel="icon" type="image/svg+xml" href="../images/azure/10035-icon-service-App-Services.svg" />
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body data-root=".." data-active="hosting-isolation">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../index.html">Home</a><span class="sep">/</span><span>Topics</span><span class="sep">/</span><span>Hosting and Isolation</span></nav>
+    <header class="hero"><h1>Hosting and Isolation</h1><p class="subtitle">Match a hosting option to your isolation, networking, and operating-system requirements.</p><div class="badge-row"><span class="badge">Deep dive</span><span class="badge">L300</span><span class="badge">~8 min</span></div></header>
+    <div class="layout">
+      <main class="content">
+        <section id="what-is" class="section-card reveal">
+          <h2>Understand the Hosting Boundary</h2>
+          <p>Multitenant App Service uses shared platform infrastructure; paid dedicated plans provide compute dedicated to your plan. App Service Environment (ASE) is a single-tenant deployment of App Service in your virtual network.</p>
+          <p>Managed Instance is a specialized Windows hosting option for workloads that need additional operating-system customization. Its availability and supported features differ from other hosting options.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/overview-hosting-plans" target="_blank" rel="noopener">Hosting plans</a>, <a href="https://learn.microsoft.com/azure/app-service/environment/overview" target="_blank" rel="noopener">App Service Environment</a>, <a href="https://learn.microsoft.com/azure/app-service/overview-managed-instance" target="_blank" rel="noopener">Managed Instance on App Service</a></div>
+        </section>
+        <section id="operating-systems" class="section-card reveal">
+          <h2>Windows, Linux, and Language Stacks</h2>
+          <p>The plan chooses Windows or Linux for its apps; apps on different operating systems need separate plans. Select the operating system according to your application's dependencies, the runtime, and the features you need.</p>
+          <div class="cheat">
+            <div class="cheat-item tone-blue"><h3>Windows</h3><p>Built-in Windows stacks use IIS. Windows apps can use 32-bit or 64-bit processes and can run supported .NET Framework workloads.</p></div>
+            <div class="cheat-item tone-green"><h3>Linux</h3><p>Linux apps run in containers and use 64-bit processes. Built-in Linux stacks include Python and PHP; you can also supply your own compatible image.</p></div>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>Built-in stack</th><th>Windows</th><th>Linux</th></tr></thead><tbody>
+            <tr><td>.NET and ASP.NET Core, such as C#</td><td>Supported</td><td>Supported</td></tr>
+            <tr><td>ASP.NET on .NET Framework, such as C#</td><td>Supported</td><td>.NET Framework requires Windows</td></tr>
+            <tr><td>Node.js: JavaScript or compiled TypeScript</td><td>Supported</td><td>Supported</td></tr>
+            <tr><td>Java</td><td>Java SE and Tomcat</td><td>Java SE, Tomcat, and JBoss EAP on eligible tiers</td></tr>
+            <tr><td>Python</td><td>No supported built-in stack</td><td>Supported</td></tr>
+            <tr><td>PHP</td><td>No supported built-in stack</td><td>Supported</td></tr>
+          </tbody></table></div>
+          <p>Available versions and their support lifecycles change. Check the current <strong>Stack</strong> and <strong>Version</strong> choices and the runtime support policy before selecting one. A <a href="deployment-releases.html#containers">custom container</a> supplies its own runtime; it is different from selecting a supported built-in stack.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/operating-system-functionality" target="_blank" rel="noopener">Operating-system functionality</a>, <a href="https://learn.microsoft.com/azure/app-service/language-support-policy" target="_blank" rel="noopener">Language runtime support policy</a>, <a href="https://learn.microsoft.com/azure/app-service/configure-language-dotnet-framework" target="_blank" rel="noopener">ASP.NET on .NET Framework</a>, <a href="https://learn.microsoft.com/azure/app-service/configure-language-java-deploy-run" target="_blank" rel="noopener">Java runtimes</a>, <a href="https://learn.microsoft.com/azure/app-service/configure-language-python" target="_blank" rel="noopener">Python</a>, <a href="https://learn.microsoft.com/azure/app-service/configure-language-php" target="_blank" rel="noopener">PHP</a></div>
+        </section>
+        <section id="compare" class="section-card reveal">
+          <h2>Compare the Options</h2>
+          <div class="table-wrap"><table><thead><tr><th>Option</th><th>Fit</th><th>Trade-off</th></tr></thead><tbody>
+            <tr><td>Multitenant App Service</td><td>Managed web workloads that fit the available platform and networking features.</td><td>Evaluate shared platform boundaries and SKU capabilities.</td></tr>
+            <tr><td>App Service Environment</td><td>Single-tenant App Service deployment and advanced network isolation.</td><td>Requires an environment and Isolated plan capacity; evaluate cost and operations.</td></tr>
+            <tr><td>Managed Instance</td><td>Windows workloads requiring supported machine-level customization.</td><td>Check supported regions, SKUs, operating system, and feature limitations.</td></tr>
+          </tbody></table></div>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/environment/overview" target="_blank" rel="noopener">ASE overview</a>, <a href="https://learn.microsoft.com/azure/app-service/overview-managed-instance" target="_blank" rel="noopener">Managed Instance overview</a></div>
+        </section>
+        <section id="managed-instance" class="section-card reveal">
+          <h2>Managed Instance on App Service</h2>
+          <p>Managed Instance is a plan-scoped option for Windows web apps that need operating-system customization while retaining managed App Service capabilities. It can help migrate apps that depend on COM components, registry settings, MSI installers, IIS configuration, or network shares.</p>
+          <div class="cheat">
+            <div class="cheat-item tone-blue"><h3>Configure the Instance</h3><p>Optional startup PowerShell install scripts can install dependencies and configure supported OS features. Registry adapters can use values from Key Vault; managed identities and virtual network integration are available at the plan level.</p></div>
+            <div class="cheat-item tone-orange"><h3>Diagnose Safely</h3><p>With virtual network integration, just-in-time RDP through Azure Bastion can help with diagnostics. Changes made in an RDP session do not persist; use install scripts for persistent configuration.</p></div>
+            <div class="cheat-item tone-purple"><h3>Check the Boundaries</h3><p>Managed Instance is generally available for Windows web apps on Pv4 and Pmv4 plans in select regions, including East US as of <time datetime="2026-12-03">2026-12-03</time>. It does not support Linux, containers, ASE, WebJobs, domain join, NTLM, or Kerberos.</p></div>
+          </div>
+          <p>Check the current region list, authentication limitations, supported workloads, and pricing before choosing this option. Use ordinary App Service for Linux or containers, and assess ASE when you need a single-tenant environment.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/overview-managed-instance" target="_blank" rel="noopener">Managed Instance capabilities and limitations</a></div>
+        </section>
+        <section id="decision" class="section-card reveal">
+          <h2>How to Choose</h2>
+          <div class="diagram-wrap diagram-scroll diagram-scroll-compact" role="region" aria-label="Hosting decision diagram; scroll horizontally if needed" tabindex="0"><pre class="mermaid">
+flowchart TD
+    START[Workload requirements] --> CUSTOM{Windows customization?}
+    CUSTOM -->|Yes| MI[Assess Managed Instance]
+    CUSTOM -->|No| SINGLE{Single tenant required?}
+    SINGLE -->|Yes| ASE[Assess ASE]
+    SINGLE -->|No| MULTI[Assess multitenant]
+    class START neutral
+    class CUSTOM,SINGLE neutral
+    class MI accent
+    class ASE,MULTI azure
+          </pre></div>
+          <p class="diagram-caption">Use requirements to shortlist options; verify feature support, region, and cost before committing. Scroll horizontally if needed to view the full diagram.</p>
+          <div class="takeaway"><h3>Key takeaway</h3><p>Private connectivity alone does not require ASE. Compare the multitenant networking features with your isolation and compliance requirements before choosing an environment.</p></div>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/networking-features" target="_blank" rel="noopener">App Service networking features</a>, <a href="https://learn.microsoft.com/azure/app-service/overview-managed-instance" target="_blank" rel="noopener">Managed Instance considerations</a></div>
+        </section>
+        <section id="next" class="section-card reveal"><h2>Next Steps</h2><p>Explore <a href="app-service-features.html">App Service Configuration and Features</a> and <a href="deployment-releases.html">Deployment and Releases</a>. The labs use a multitenant Linux app rather than provisioning ASE or Managed Instance.</p></section>
+        <nav class="pager" aria-label="Workshop pagination"><a class="prev" href="app-service-plans.html"><small>Previous</small><strong>&larr; App Service Plans</strong></a><a class="next" href="app-service-features.html"><small>Next</small><strong>App Service Configuration and Features &rarr;</strong></a></nav>
+      </main>
+      <aside class="toc" aria-label="Table of contents"><h3>On This Page</h3><a href="#what-is">Hosting Boundary</a><a href="#operating-systems">Windows and Linux</a><a href="#compare">Compare the Options</a><a href="#managed-instance">Managed Instance</a><a href="#decision">How to Choose</a><a href="#next">Next Steps</a></aside>
+    </div>
+  </div>
+  <script type="module" src="../assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trainer Hub &middot; Azure App Service Workshop</title>
+  <meta name="description" content="Find the attendee invitation, four-hour agenda, and facilitator resources for the Azure App Service Workshop." />
+  <script>(function(){var t=localStorage.getItem("workshop-theme");document.documentElement.setAttribute("data-theme",(t==="light"||t==="dark")?t:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));})();</script>
+  <link rel="icon" type="image/svg+xml" href="../images/azure/10035-icon-service-App-Services.svg" />
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body data-root=".." data-active="trainer">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../index.html">Workshop Home</a><span class="sep">/</span><span>Trainer Hub</span></nav>
+    <header class="hero"><h1>Trainer Hub</h1><p class="subtitle">Use the invite, four-hour agenda, and facilitation guide to prepare and deliver the workshop.</p><div class="badge-row"><span class="badge">Trainers</span><span class="badge">4 hours</span><span class="badge">L300</span></div></header>
+    <div class="layout">
+      <main class="content">
+        <section id="invite-template" class="section-card reveal">
+          <h2>Attendee Invite</h2>
+          <p>Adapt this text for your calendar invitation.</p>
+          <pre class="code" data-lang="text">Azure App Service Workshop
+
+Join a four-hour, L300 developer workshop for developers and architects.
+Explore App Service hosting, deployment, identity, networking, reliability,
+monitoring, and migration. Build and deploy an ASP.NET Core app, release it
+through a staging slot, and use managed identity with Key Vault.
+
+Bring a laptop with Visual Studio Code, PowerShell 7, Azure CLI, and the
+.NET 10 SDK. You need a nonproduction Azure subscription with permission
+and quota to create a paid App Service plan, a web app, and a Key Vault.
+The final lab also requires role-assignment permission at the vault scope
+or an administrator who can make the assignments.
+
+Paid resources incur charges until deleted. Use only demonstration values;
+you will clean up the dedicated lab resource group at the end.</pre>
+        </section>
+        <section id="agenda" class="section-card reveal">
+          <h2>Agenda and Timing</h2>
+          <div class="table-wrap"><table><thead><tr><th>Elapsed time</th><th>Block</th><th>Duration</th></tr></thead><tbody>
+            <tr><td>0:00&ndash;0:10</td><td>Welcome, access, and preflight</td><td>10 min</td></tr>
+            <tr><td>0:10&ndash;0:36</td><td>Overview, plans, and hosting isolation</td><td>26 min</td></tr>
+            <tr><td>0:36&ndash;1:01</td><td><a href="../labs/lab01-create-app.html">Lab 01: Create an App</a></td><td>25 min</td></tr>
+            <tr><td>1:01&ndash;1:21</td><td>Deployment, releases, configuration, and identity</td><td>20 min</td></tr>
+            <tr><td>1:21&ndash;1:51</td><td><a href="../labs/lab02-deploy-configure.html">Lab 02: Deploy and Configure</a></td><td>30 min</td></tr>
+            <tr><td>1:51&ndash;2:01</td><td>Break</td><td>10 min</td></tr>
+            <tr><td>2:01&ndash;2:40</td><td>Networking, scaling and reliability, geo-replication, monitoring, and migration</td><td>39 min</td></tr>
+            <tr><td>2:40&ndash;3:15</td><td><a href="../labs/lab03-release-observe.html">Lab 03: Release and Observe</a></td><td>35 min</td></tr>
+            <tr><td>3:15&ndash;3:50</td><td><a href="../labs/lab04-managed-identity.html">Lab 04: Managed Identity and Key Vault</a></td><td>35 min</td></tr>
+            <tr><td>3:50&ndash;4:00</td><td>Cleanup, questions, and wrap-up</td><td>10 min</td></tr>
+          </tbody></table></div>
+          <p>The ten scheduled topic modules total 85 minutes; the four labs total 125 minutes. Preflight, the break, and wrap-up add 30 minutes. Before or after the workshop, use the optional <a href="../topics/app-service-features.html">App Service Configuration and Features</a> reference (15 minutes) and <a href="../topics/monitoring-diagnostics.html">Diagnostics</a> deep dive (4 minutes). The <a href="detailed-training-guide.html#features">feature-reference facilitation outline</a> covers the expanded configuration, authentication, and identity material.</p>
+        </section>
+        <section id="shortcuts" class="section-card reveal"><h2>Trainer Shortcuts</h2><ul><li><a href="detailed-training-guide.html">Detailed training guide</a></li><li><a href="../labs/index.html">Labs overview and prerequisites</a></li><li><a href="../index.html#topics">Topic modules</a></li></ul></section>
+      </main>
+      <aside class="toc" aria-label="Table of contents"><h3>On This Page</h3><a href="#invite-template">Attendee Invite</a><a href="#agenda">Agenda and Timing</a><a href="#shortcuts">Trainer Shortcuts</a></aside>
+    </div>
+  </div>
+  <script type="module" src="../assets/site.js"></script>
+</body>
+</html>
