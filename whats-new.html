@@ -15,6 +15,16 @@
     <header class="hero"><h1>What's New</h1><p class="subtitle">See workshop updates and follow the links to the affected content.</p><div class="badge-row"><span class="badge">Workshop updates</span><span class="badge">Newest first</span></div></header>
     <div class="layout">
       <main class="content">
+        <section id="update-2026-12-10" class="section-card reveal">
+          <h2><time datetime="2026-12-10">December 10, 2026</time></h2>
+          <p><strong>Rebuilt:</strong> the <a href="labs/index.html">hands-on labs</a> as one cumulative path with .NET 10, Python 3.13, and Java 21 tracks. Every lab extends the same Linux API, which now has <code>/health</code>, a two-second <code>/work</code> endpoint, an intentionally failing <code>/fail</code> endpoint, <code>/blob</code>, and <code>/configuration-status</code>. Runnable samples are under <a href="samples/dotnet/Program.cs">samples/dotnet</a>, <a href="samples/python/app.py">samples/python</a>, and <a href="samples/java/pom.xml">samples/java</a>.</p>
+          <p><strong>Revised:</strong> <a href="labs/lab01-create-app.html">Lab 01: Deploy Your Linux API</a> creates the resource group and a Linux Free F1 plan, then deploys manually from VS Code.</p>
+          <p><strong>Revised:</strong> <a href="labs/lab02-deploy-configure.html">Lab 02: Application Insights</a> enables autoinstrumentation and investigates the failing endpoint with correlated KQL queries.</p>
+          <p><strong>Revised:</strong> <a href="labs/lab03-release-observe.html">Lab 03: Scale and Release</a> scales the same plan up from F1 to S1, scales out manually, and swaps a staging slot.</p>
+          <p><strong>Expanded:</strong> <a href="labs/lab04-managed-identity.html">Lab 04: Managed Identity, Blob, and Key Vault</a> grants the app's service principal container-scoped Blob Storage access in addition to the Key Vault reference.</p>
+          <p><strong>Added:</strong> <a href="labs/lab05-load-testing.html">Lab 05: Load Test Autoscale</a>, <a href="labs/lab06-entra-id.html">Lab 06: Protect with Entra ID</a>, and the optional <a href="labs/lab07-github-actions.html">Lab 07: Federated GitHub Deployment</a> with a <a href="samples/github/deploy.yml">three-track workflow</a>.</p>
+          <p><strong>Updated:</strong> the <a href="trainer/index.html">trainer invite and agenda</a> to a full-day schedule and the <a href="trainer/detailed-training-guide.html#labs">lab checkpoints</a> for the new labs.</p>
+        </section>
         <section id="update-2026-12-04" class="section-card reveal">
           <h2><time datetime="2026-12-04">December 4, 2026</time></h2>
           <p><strong>Added:</strong> the optional <a href="topics/scaling-up-down.html">Scale Up/Down</a> deep dive before Scale Out/In, with tier and capacity checks, safe scale-down considerations, network headroom, and cost guidance. Updated the <a href="trainer/index.html">trainer guidance</a> without changing the four-hour agenda.</p>
@@ -41,7 +51,7 @@
           <p><strong>Clarified:</strong> <a href="topics/geo-replication.html#what-is">Microsoft Learn image attribution</a> and <a href="license.html">third-party licensing</a>.</p>
         </section>
       </main>
-      <aside class="toc" aria-label="Update dates"><h3>Update Dates</h3><a href="#update-2026-12-04">December 4, 2026</a><a href="#update-2026-12-03">December 3, 2026</a></aside>
+      <aside class="toc" aria-label="Update dates"><h3>Update Dates</h3><a href="#update-2026-12-10">December 10, 2026</a><a href="#update-2026-12-04">December 4, 2026</a><a href="#update-2026-12-03">December 3, 2026</a></aside>
     </div>
   </div>
   <script type="module" src="assets/site.js"></script>

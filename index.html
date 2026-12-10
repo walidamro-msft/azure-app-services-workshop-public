@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Azure App Service Workshop &middot; Developer Workshop</title>
-  <meta name="description" content="Learn to design, deploy, secure, and operate Azure App Service applications through sixteen topic modules and four guided labs." />
+  <meta name="description" content="Learn to design, deploy, secure, and operate Azure App Service applications through sixteen topic modules and cumulative .NET, Python, and Java labs." />
   <script>(function(){var t=localStorage.getItem("workshop-theme");document.documentElement.setAttribute("data-theme",(t==="light"||t==="dark")?t:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));})();</script>
   <link rel="icon" type="image/svg+xml" href="images/azure/10035-icon-service-App-Services.svg" />
   <link rel="stylesheet" href="assets/site.css" />
@@ -14,11 +14,11 @@
     <section class="landing-hero reveal">
       <span class="eyebrow"><span class="nav-dot dot-blue"></span> Developer Workshop &middot; L300</span>
       <h1><span class="grad">Azure App Service</span> Workshop</h1>
-      <p class="lead">Design, deploy, secure, and operate managed web applications. Explore the platform and build a working ASP.NET Core app through four connected labs.</p>
+      <p class="lead">Design, deploy, secure, and operate managed web applications. Explore the platform, then grow one Linux API in .NET, Python, or Java from a Free plan to a monitored, autoscaled, and Entra-protected app.</p>
       <div class="cta-row"><a class="btn btn-primary" href="topics/overview.html">Start the workshop &rarr;</a><a class="btn btn-ghost" href="#topics">Browse topics</a><a class="btn btn-ghost" href="labs/index.html">Explore labs</a></div>
-      <div class="hero-stats"><div class="stat"><strong>16</strong><span>Topic modules</span></div><div class="stat"><strong>4</strong><span>Hands-on labs</span></div><div class="stat"><strong>4 h</strong><span>Including labs</span></div></div>
+      <div class="hero-stats"><div class="stat"><strong>16</strong><span>Topic modules</span></div><div class="stat"><strong>6+1</strong><span>Core + optional labs</span></div><div class="stat"><strong>~7 h</strong><span>Including labs</span></div></div>
     </section>
-    <div class="section-head"><span class="kicker">Suggested flow</span><h2>Learning Path</h2><p>Follow the core topics and labs using the same app and resource group. Explore the optional feature reference and deep dives before or after the four-hour workshop.</p></div>
+    <div class="section-head"><span class="kicker">Suggested flow</span><h2>Learning Path</h2><p>Follow the core topics and labs using the same app and resource group. Explore the optional feature reference and deep dives before or after the core agenda.</p></div>
     <div class="steps">
       <div class="step reveal"><div><h3>Understand the platform</h3><p><a href="topics/overview.html">Overview</a></p></div></div>
       <div class="step reveal"><div><h3>Choose compute and isolation</h3><p><a href="topics/app-service-plans.html">App Service Plans</a> and <a href="topics/hosting-isolation.html">Hosting and Isolation</a></p></div></div>
@@ -29,7 +29,7 @@
       <div class="step reveal"><div><h3>Plan capacity and recovery</h3><p><a href="topics/scaling-reliability.html">Scaling and Reliability</a> &middot; <a href="topics/scaling-up-down.html">Scale Up/Down</a> and <a href="topics/scaling-out.html">Scale Out/In</a> (optional deep dives) &middot; <a href="topics/geo-replication.html">Geo-Replication</a></p></div></div>
       <div class="step reveal"><div><h3>Observe the application</h3><p><a href="topics/monitoring.html">Monitoring</a> &middot; <a href="topics/monitoring-diagnostics.html">Diagnostics</a> (optional deep dive)</p></div></div>
       <div class="step reveal"><div><h3>Assess the whole workload</h3><p><a href="topics/architecture-migration.html">Architecture and Migration</a></p></div></div>
-      <div class="step reveal"><div><h3>Build and verify</h3><p><a href="labs/index.html">Four hands-on labs</a></p></div></div>
+      <div class="step reveal"><div><h3>Build and verify</h3><p><a href="labs/index.html">Six cumulative labs + optional CI/CD</a></p></div></div>
     </div>
     <div class="section-head" id="topics"><span class="kicker">Workshop modules</span><h2>Topics</h2><p>Explore the decisions and operating model behind the labs.</p></div>
     <div class="card-grid">
@@ -52,10 +52,13 @@
     </div>
     <div class="section-head" id="labs"><span class="kicker">Hands-on</span><h2>Labs</h2><p>Complete these labs in order in a nonproduction subscription. Paid resources incur charges until deleted.</p></div>
     <div class="card-grid">
-      <a class="topic-card tone-green reveal" href="labs/lab01-create-app.html"><span class="tag">~25 min</span><h3>Lab 01: Create an App</h3><p>Create the Linux web app and slot-capable plan.</p><span class="more">Open lab &rarr;</span></a>
-      <a class="topic-card tone-blue reveal" href="labs/lab02-deploy-configure.html"><span class="tag">~30 min</span><h3>Lab 02: Deploy and Configure a .NET App</h3><p>Build, deploy, and configure an ASP.NET Core app with .NET 11.</p><span class="more">Open lab &rarr;</span></a>
-      <a class="topic-card tone-orange reveal" href="labs/lab03-release-observe.html"><span class="tag">~35 min</span><h3>Lab 03: Release and Observe</h3><p>Swap a staged release, inspect logs, and roll back.</p><span class="more">Open lab &rarr;</span></a>
-      <a class="topic-card tone-purple reveal" href="labs/lab04-managed-identity.html"><span class="tag">~35 min</span><h3>Lab 04: Managed Identity and Key Vault</h3><p>Use an identity and scoped access to resolve a demonstration secret.</p><span class="more">Open lab &rarr;</span></a>
+      <a class="topic-card tone-green reveal" href="labs/lab01-create-app.html"><span class="tag">~45 min</span><h3>Lab 01: Deploy Your Linux API</h3><p>Create the resource group and a Free F1 Linux plan, then deploy from VS Code.</p><span class="more">Open lab &rarr;</span></a>
+      <a class="topic-card tone-purple reveal" href="labs/lab02-deploy-configure.html"><span class="tag">~30 min</span><h3>Lab 02: Application Insights</h3><p>Add telemetry and investigate the failing endpoint.</p><span class="more">Open lab &rarr;</span></a>
+      <a class="topic-card tone-orange reveal" href="labs/lab03-release-observe.html"><span class="tag">~40 min</span><h3>Lab 03: Scale and Release</h3><p>Scale up to S1, scale out, and swap a staging slot.</p><span class="more">Open lab &rarr;</span></a>
+      <a class="topic-card tone-blue reveal" href="labs/lab04-managed-identity.html"><span class="tag">~45 min</span><h3>Lab 04: Managed Identity, Blob, and Key Vault</h3><p>Grant the app's service principal RBAC access to Blob Storage and Key Vault.</p><span class="more">Open lab &rarr;</span></a>
+      <a class="topic-card tone-orange reveal" href="labs/lab05-load-testing.html"><span class="tag">~60 min</span><h3>Lab 05: Load Test Autoscale</h3><p>Run Azure Load Testing and watch autoscale go out and back in.</p><span class="more">Open lab &rarr;</span></a>
+      <a class="topic-card tone-red reveal" href="labs/lab06-entra-id.html"><span class="tag">~40 min</span><h3>Lab 06: Protect with Entra ID</h3><p>Require Microsoft Entra sign-in and bearer tokens for the API.</p><span class="more">Open lab &rarr;</span></a>
+      <a class="topic-card tone-gray reveal" href="labs/lab07-github-actions.html"><span class="tag">Optional &middot; ~40 min</span><h3>Lab 07: Federated GitHub Deployment</h3><p>Deploy from GitHub Actions with OIDC federation and no stored secret.</p><span class="more">Open lab &rarr;</span></a>
     </div>
   </div>
   <script type="module" src="assets/site.js"></script>

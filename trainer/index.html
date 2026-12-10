@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Trainer Hub &middot; Azure App Service Workshop</title>
-  <meta name="description" content="Find the attendee invitation, four-hour agenda, and facilitator resources for the Azure App Service Workshop." />
+  <meta name="description" content="Find the attendee invitation, full-day agenda, and facilitator resources for the Azure App Service Workshop." />
   <script>(function(){var t=localStorage.getItem("workshop-theme");document.documentElement.setAttribute("data-theme",(t==="light"||t==="dark")?t:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));})();</script>
   <link rel="icon" type="image/svg+xml" href="../images/azure/10035-icon-service-App-Services.svg" />
   <link rel="stylesheet" href="../assets/site.css" />
@@ -12,7 +12,7 @@
 <body data-root=".." data-active="trainer">
   <div class="page">
     <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../index.html">Workshop Home</a><span class="sep">/</span><span>Trainer Hub</span></nav>
-    <header class="hero"><h1>Trainer Hub</h1><p class="subtitle">Use the invite, four-hour agenda, and facilitation guide to prepare and deliver the workshop.</p><div class="badge-row"><span class="badge">Trainers</span><span class="badge">4 hours</span><span class="badge">L300</span></div></header>
+    <header class="hero"><h1>Trainer Hub</h1><p class="subtitle">Use the invite, full-day agenda, and facilitation guide to prepare and deliver the workshop.</p><div class="badge-row"><span class="badge">Trainers</span><span class="badge">~7 hours</span><span class="badge">L300</span></div></header>
     <div class="layout">
       <main class="content">
         <section id="invite-template" class="section-card reveal">
@@ -20,32 +20,43 @@
           <p>Adapt this text for your calendar invitation.</p>
           <pre class="code" data-lang="text">Azure App Service Workshop
 
-You are invited to a hands-on, four-hour, L300 workshop for developers and
-architects building and operating web applications on Azure App Service.
+You are invited to a hands-on, full-day (about seven hours), L300 workshop for
+developers and architects building and operating web applications and APIs on
+Azure App Service.
 
 What we will cover:
 - App Service architecture, hosting plans, operating systems, and deployment slots
-- Application deployment, configuration, authentication, and managed identity
+- Deployment, configuration, authentication, and managed identity
 - Networking, scaling, reliability, monitoring, and migration considerations
-- Four guided labs: create an app, deploy and configure a .NET 11 app, release
-  and observe a change, and access Key Vault with managed identity
+- Six cumulative labs in your choice of a .NET, Python, or Java track. You
+  build one Linux API and extend it in every lab:
+  01 Deploy from VS Code to a Free F1 plan
+  02 Add Application Insights and investigate a failing endpoint
+  03 Scale up to Standard S1, scale out, and swap a staging slot
+  04 Use managed identity and RBAC with Blob Storage and Key Vault
+  05 Load test autoscale out and in with Azure Load Testing
+  06 Protect the API with Microsoft Entra ID
+- Optional lab 07: deploy from GitHub Actions with OpenID Connect federation
 
 Who should attend:
 - Application developers and cloud architects working with Azure-hosted apps
 
 Prerequisites:
 - Basic familiarity with Azure and web application development
-- A laptop with Visual Studio Code, PowerShell 7, Azure CLI, and the .NET 11 SDK
-  for Labs 01-02; Lab 02 builds and deploys a .NET app
-- A nonproduction Azure subscription with permission and quota to create a paid
-  App Service plan, a web app, and a Key Vault
-- Permission to assign a role at the Key Vault scope, or an administrator who
-  can make the role assignment during the final lab
+- A laptop with Visual Studio Code, the Azure App Service extension, Azure CLI,
+  PowerShell 7, and Git
+- The tools for ONE track: the .NET 10 SDK, Python 3.13, or JDK 21 with Maven
+- A nonproduction Azure subscription with quota for Linux Free F1 and
+  Standard S1 App Service plans and Azure Load Testing
+- Owner or User Access Administrator on your lab resource group so you can
+  assign RBAC roles, or an administrator who can do so during the labs
+- Permission to register applications in Microsoft Entra ID (Lab 06)
+- Optional lab 07: a GitHub account where you can create a repository
 
 Outcome:
-By the end of the workshop, you will be able to make informed App Service
-hosting and deployment choices, and build, configure, release, and secure a
-web app using managed identity and Key Vault.
+By the end of the workshop, you will be able to deploy, monitor, scale, load
+test, and secure an App Service API, and grant it least-privilege access to
+other Azure services without stored credentials.
 
 Paid resources incur charges until deleted. Use demonstration values only;
 you will clean up the dedicated lab resource group at the end.</pre>
@@ -53,18 +64,23 @@ you will clean up the dedicated lab resource group at the end.</pre>
         <section id="agenda" class="section-card reveal">
           <h2>Agenda and Timing</h2>
           <div class="table-wrap"><table><thead><tr><th>Elapsed time</th><th>Block</th><th>Duration</th></tr></thead><tbody>
-            <tr><td>0:00&ndash;0:10</td><td>Welcome, access, and preflight</td><td>10 min</td></tr>
+            <tr><td>0:00&ndash;0:10</td><td>Welcome, access, track choice, and preflight</td><td>10 min</td></tr>
             <tr><td>0:10&ndash;0:36</td><td>Overview, plans, and hosting isolation</td><td>26 min</td></tr>
-            <tr><td>0:36&ndash;1:01</td><td><a href="../labs/lab01-create-app.html">Lab 01: Create an App</a></td><td>25 min</td></tr>
-            <tr><td>1:01&ndash;1:21</td><td>Deployment, releases, configuration, and identity</td><td>20 min</td></tr>
-            <tr><td>1:21&ndash;1:51</td><td><a href="../labs/lab02-deploy-configure.html">Lab 02: Deploy and Configure a .NET App</a></td><td>30 min</td></tr>
-            <tr><td>1:51&ndash;2:01</td><td>Break</td><td>10 min</td></tr>
-            <tr><td>2:01&ndash;2:40</td><td>Networking, scaling and reliability, geo-replication, monitoring, and migration</td><td>39 min</td></tr>
-            <tr><td>2:40&ndash;3:15</td><td><a href="../labs/lab03-release-observe.html">Lab 03: Release and Observe</a></td><td>35 min</td></tr>
-            <tr><td>3:15&ndash;3:50</td><td><a href="../labs/lab04-managed-identity.html">Lab 04: Managed Identity and Key Vault</a></td><td>35 min</td></tr>
-            <tr><td>3:50&ndash;4:00</td><td>Cleanup, questions, and wrap-up</td><td>10 min</td></tr>
+            <tr><td>0:36&ndash;1:21</td><td><a href="../labs/lab01-create-app.html">Lab 01: Deploy Your Linux API</a></td><td>45 min</td></tr>
+            <tr><td>1:21&ndash;1:41</td><td>Deployment, releases, configuration, and identity</td><td>20 min</td></tr>
+            <tr><td>1:41&ndash;1:51</td><td>Break</td><td>10 min</td></tr>
+            <tr><td>1:51&ndash;2:30</td><td>Networking, scaling and reliability, geo-replication, monitoring, and migration</td><td>39 min</td></tr>
+            <tr><td>2:30&ndash;3:00</td><td><a href="../labs/lab02-deploy-configure.html">Lab 02: Application Insights</a></td><td>30 min</td></tr>
+            <tr><td>3:00&ndash;3:40</td><td><a href="../labs/lab03-release-observe.html">Lab 03: Scale and Release</a></td><td>40 min</td></tr>
+            <tr><td>3:40&ndash;4:25</td><td>Lunch</td><td>45 min</td></tr>
+            <tr><td>4:25&ndash;5:10</td><td><a href="../labs/lab04-managed-identity.html">Lab 04: Managed Identity, Blob, and Key Vault</a></td><td>45 min</td></tr>
+            <tr><td>5:10&ndash;6:10</td><td><a href="../labs/lab05-load-testing.html">Lab 05: Load Test Autoscale</a></td><td>60 min</td></tr>
+            <tr><td>6:10&ndash;6:20</td><td>Break</td><td>10 min</td></tr>
+            <tr><td>6:20&ndash;7:00</td><td><a href="../labs/lab06-entra-id.html">Lab 06: Protect with Entra ID</a></td><td>40 min</td></tr>
+            <tr><td>7:00&ndash;7:10</td><td>Cleanup, questions, and wrap-up</td><td>10 min</td></tr>
           </tbody></table></div>
-          <p>The ten scheduled topic modules total 85 minutes; the four labs total 125 minutes. Preflight, the break, and wrap-up add 30 minutes. Before or after the workshop, use the optional <a href="../topics/app-service-features.html">App Service Configuration and Features</a> reference (15 minutes), <a href="../topics/hybrid-connections.html">Hybrid Connections</a> deep dive (8 minutes), <a href="../topics/cdn.html">CDN</a> deep dive (10 minutes), <a href="../topics/scaling-up-down.html">Scale Up/Down</a> deep dive (10 minutes), <a href="../topics/scaling-out.html">Scale Out/In</a> deep dive (10 minutes), and <a href="../topics/monitoring-diagnostics.html">Diagnostics</a> deep dive (4 minutes). The <a href="detailed-training-guide.html#features">feature-reference facilitation outline</a> covers the expanded configuration, authentication, and identity material.</p>
+          <p>The ten scheduled topic modules total 85 minutes; the six core labs total 260 minutes. Preflight, breaks, lunch, and wrap-up add 85 minutes. Schedule <a href="../labs/lab07-github-actions.html">Lab 07: Federated GitHub Deployment</a> (40 minutes) as homework or an extension session. Lab 05 includes autoscale waits; discuss the <a href="../topics/scaling-out.html">Scale Out/In</a> deep dive while the test runs. Before or after the workshop, use the optional <a href="../topics/app-service-features.html">App Service Configuration and Features</a> reference (15 minutes), <a href="../topics/hybrid-connections.html">Hybrid Connections</a> deep dive (8 minutes), <a href="../topics/cdn.html">CDN</a> deep dive (10 minutes), <a href="../topics/scaling-up-down.html">Scale Up/Down</a> deep dive (10 minutes), and <a href="../topics/monitoring-diagnostics.html">Diagnostics</a> deep dive (4 minutes). The <a href="detailed-training-guide.html#features">feature-reference facilitation outline</a> covers the expanded configuration, authentication, and identity material.</p>
+          <div class="callout success"><strong>Tip:</strong> For a four-hour session, run Labs 01&ndash;03 live with the first two topic blocks, and assign Labs 04&ndash;07 as a follow-up session. Each lab starts from the previous lab's resources, so attendees can resume later with the same resource group.</div>
         </section>
         <section id="shortcuts" class="section-card reveal"><h2>Trainer Shortcuts</h2><ul><li><a href="detailed-training-guide.html">Detailed training guide</a></li><li><a href="../labs/index.html">Labs overview and prerequisites</a></li><li><a href="../index.html#topics">Topic modules</a></li></ul></section>
       </main>

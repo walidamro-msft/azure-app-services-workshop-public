@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Hands-on Labs &middot; Azure App Service Workshop</title>
-  <meta name="description" content="Build and operate one Azure App Service app through four sequential labs covering deployment, release slots, and managed identity." />
+  <meta name="description" content="Build one Linux API in .NET, Python, or Java through cumulative labs covering deployment, Application Insights, scaling, managed identity, load testing, Entra ID, and GitHub Actions." />
   <script>(function(){var t=localStorage.getItem("workshop-theme");document.documentElement.setAttribute("data-theme",(t==="light"||t==="dark")?t:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));})();</script>
   <link rel="icon" type="image/svg+xml" href="../images/azure/10035-icon-service-App-Services.svg" />
   <link rel="stylesheet" href="../assets/site.css" />
@@ -12,20 +12,61 @@
 <body data-root=".." data-active="labs">
   <div class="page">
     <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../index.html">Home</a><span class="sep">/</span><span>Labs</span></nav>
-    <header class="hero"><h1>Hands-on Labs</h1><p class="subtitle">Build one app, release a change, and add managed identity across four sequential labs.</p><div class="badge-row"><span class="badge">4 guided labs</span><span class="badge">Portal + VS Code + CLI</span><span class="badge">~125 min</span></div></header>
+    <header class="hero"><h1>Hands-on Labs</h1><p class="subtitle">Choose a .NET, Python, or Java track and grow one Linux API from a Free plan to a monitored, autoscaled, and protected app.</p><div class="badge-row"><span class="badge">6 core labs + 1 optional</span><span class="badge">.NET / Python / Java</span><span class="badge">VS Code + Portal + CLI</span><span class="badge">~260 min core</span></div></header>
     <div class="layout">
       <main class="content">
-        <section id="path" class="section-card reveal"><h2>Follow the Path</h2><p>Complete the labs in order. Each lab reuses the app and dedicated resource group from the previous lab; Lab 03 tests slots before Lab 04 configures a Key Vault reference.</p><div class="callout warning"><strong>Important:</strong> Use a nonproduction subscription, review the cost of the paid plan, and delete the dedicated resource group when finished.</div></section>
+        <section id="path" class="section-card reveal"><h2>Follow the Path</h2><p>Complete the labs in order and stay in one language track. Every lab reuses the resource group, Linux plan, and web app from the previous lab, so skipping a lab leaves later steps without the resources they expect.</p>
+          <div class="diagram-wrap"><pre class="mermaid">
+flowchart LR
+    L1[01 Deploy on F1] --> L2[02 App Insights]
+    L2 --> L3[03 Scale to S1]
+    L3 --> L4[04 Identity and secrets]
+    L4 --> L5[05 Load test autoscale]
+    L5 --> L6[06 Entra ID]
+    L6 -.-> L7[07 GitHub Actions]
+    class L1 success
+    class L2 accent
+    class L3,L5 warning
+    class L4 azure
+    class L6 danger
+    class L7 neutral
+          </pre></div>
+          <p class="diagram-caption">The dashed arrow marks the optional lab. Lab 05 must run before Lab 06 because the load test calls the API anonymously.</p>
+          <div class="callout warning"><strong>Important:</strong> Lab 01 starts on the Free F1 tier. Lab 03 changes the plan to Standard S1, which is billed until you scale it down or delete the resource group. Use a nonproduction subscription and complete the cleanup steps.</div></section>
+        <section id="tracks" class="section-card reveal"><h2>Choose a Track</h2><p>All three tracks expose the same routes, so every portal step, query, load test, and verification works the same way.</p>
+          <div class="table-wrap"><table><thead><tr><th>Track</th><th>Runtime</th><th>Local tools</th><th>Sample</th></tr></thead><tbody>
+            <tr><td>.NET</td><td><code>DOTNETCORE:10.0</code></td><td>.NET 10 SDK, C# Dev Kit</td><td><a href="../samples/dotnet/Program.cs"><code>samples/dotnet</code></a></td></tr>
+            <tr><td>Python</td><td><code>PYTHON:3.13</code></td><td>Python 3.13, Python extension</td><td><a href="../samples/python/app.py"><code>samples/python</code></a></td></tr>
+            <tr><td>Java</td><td><code>JAVA:21-java21</code></td><td>JDK 21, Maven, Extension Pack for Java</td><td><a href="../samples/java/pom.xml"><code>samples/java</code></a></td></tr>
+          </tbody></table></div>
+          <div class="table-wrap"><table><thead><tr><th>Route</th><th>Behavior</th><th>Used in</th></tr></thead><tbody>
+            <tr><td><code>/health</code></td><td>Returns HTTP 200 with <code>status: ok</code></td><td>Labs 01, 03, 05</td></tr>
+            <tr><td><code>/work</code></td><td>Performs about 2 seconds of CPU work</td><td>Labs 01, 02, 05</td></tr>
+            <tr><td><code>/fail</code></td><td>Returns an intentional HTTP 500</td><td>Lab 02</td></tr>
+            <tr><td><code>/blob</code></td><td>Reads a private blob with managed identity</td><td>Lab 04</td></tr>
+            <tr><td><code>/configuration-status</code></td><td>Reports whether the Key Vault reference resolved</td><td>Lab 04</td></tr>
+          </tbody></table></div></section>
         <section id="catalog" class="section-card reveal"><h2>Lab Catalog</h2><div class="cheat">
-          <div class="cheat-item tone-green"><h3><a href="lab01-create-app.html">Lab 01: Create an App</a></h3><p>Create the Linux app and a slot-capable plan.</p><p><strong>Tools:</strong> Portal and CLI &middot; <strong>Time:</strong> ~25 min</p></div>
-          <div class="cheat-item tone-blue"><h3><a href="lab02-deploy-configure.html">Lab 02: Deploy and Configure a .NET App</a></h3><p>Publish a minimal ASP.NET Core application with .NET 11 and set its stage.</p><p><strong>Tools:</strong> VS Code and CLI &middot; <strong>Time:</strong> ~30 min</p></div>
-          <div class="cheat-item tone-orange"><h3><a href="lab03-release-observe.html">Lab 03: Release and Observe</a></h3><p>Deploy to staging, swap, inspect logs, and swap back.</p><p><strong>Tools:</strong> CLI and portal &middot; <strong>Time:</strong> ~35 min</p></div>
-          <div class="cheat-item tone-purple"><h3><a href="lab04-managed-identity.html">Lab 04: Managed Identity and Key Vault</a></h3><p>Authorize the app to resolve a demonstration secret.</p><p><strong>Tools:</strong> Portal and CLI &middot; <strong>Time:</strong> ~35 min</p></div>
+          <div class="cheat-item tone-green"><h3><a href="lab01-create-app.html">Lab 01: Deploy Your Linux API</a></h3><p>Create the resource group and a Linux Free F1 plan, then deploy the API manually from VS Code.</p><p><strong>Tools:</strong> VS Code and CLI &middot; <strong>Time:</strong> ~45 min</p></div>
+          <div class="cheat-item tone-purple"><h3><a href="lab02-deploy-configure.html">Lab 02: Application Insights</a></h3><p>Turn on autoinstrumentation and trace the failing endpoint with KQL.</p><p><strong>Tools:</strong> Portal and PowerShell &middot; <strong>Time:</strong> ~30 min</p></div>
+          <div class="cheat-item tone-orange"><h3><a href="lab03-release-observe.html">Lab 03: Scale and Release</a></h3><p>Scale up from F1 to S1, scale out manually, and swap a staging slot.</p><p><strong>Tools:</strong> Portal, VS Code, and CLI &middot; <strong>Time:</strong> ~40 min</p></div>
+          <div class="cheat-item tone-blue"><h3><a href="lab04-managed-identity.html">Lab 04: Managed Identity, Blob, and Key Vault</a></h3><p>Grant the app's service principal least-privilege RBAC roles on Blob Storage and Key Vault.</p><p><strong>Tools:</strong> Portal and CLI &middot; <strong>Time:</strong> ~45 min</p></div>
+          <div class="cheat-item tone-orange"><h3><a href="lab05-load-testing.html">Lab 05: Load Test Autoscale</a></h3><p>Drive the two-second endpoint with Azure Load Testing and watch autoscale go out and back in.</p><p><strong>Tools:</strong> Portal &middot; <strong>Time:</strong> ~60 min including waits</p></div>
+          <div class="cheat-item tone-red"><h3><a href="lab06-entra-id.html">Lab 06: Protect with Entra ID</a></h3><p>Require Microsoft Entra sign-in for browsers and bearer tokens for API clients.</p><p><strong>Tools:</strong> Portal and PowerShell &middot; <strong>Time:</strong> ~40 min</p></div>
+          <div class="cheat-item tone-gray"><h3><a href="lab07-github-actions.html">Lab 07: Federated GitHub Deployment</a></h3><p><strong>Optional.</strong> Build, test, and deploy from GitHub Actions with OpenID Connect federation and no stored secret.</p><p><strong>Tools:</strong> GitHub and CLI &middot; <strong>Time:</strong> ~40 min</p></div>
         </div></section>
-        <section id="prerequisites" class="section-card reveal"><h2>Common Prerequisites</h2><ul><li>An Azure subscription with permission and quota for a paid Linux App Service plan, web app, and Key Vault.</li><li>Permission to assign roles at the lab vault scope, or access to an administrator who can do so.</li><li>Visual Studio Code, PowerShell 7, Azure CLI, and the .NET 11 SDK.</li><li>A unique suffix of 6&ndash;10 lowercase letters or digits for the lab resource names.</li></ul><div class="takeaway"><h3>Security</h3><p>Use only demonstration values. Keep credentials and other sensitive information out of source, logs, and screenshots.</p></div></section>
-        <nav class="pager" aria-label="Workshop pagination"><a class="prev" href="../topics/architecture-migration.html"><small>Previous</small><strong>&larr; Architecture and Migration</strong></a><a class="next" href="lab01-create-app.html"><small>Next</small><strong>Lab 01: Create an App &rarr;</strong></a></nav>
+        <section id="prerequisites" class="section-card reveal"><h2>Common Prerequisites</h2><ul>
+          <li>An Azure subscription with quota for a Linux App Service plan at the Free F1 and Standard S1 tiers.</li>
+          <li>Owner or User Access Administrator on the lab resource group, so you can assign RBAC roles in Labs 04 and 07.</li>
+          <li>Permission to register applications in Microsoft Entra ID for Lab 06, or an administrator who can do so.</li>
+          <li>Visual Studio Code with the Azure App Service extension, Azure CLI, PowerShell 7, and Git.</li>
+          <li>The local tools for your track from the table above.</li>
+          <li>For Lab 07 only: a GitHub account where you can create a repository and an environment.</li>
+          <li>A unique suffix of 6&ndash;10 lowercase letters or digits for the lab resource names.</li>
+        </ul><div class="takeaway"><h3>Security</h3><p>Use only demonstration values. Keep credentials, tokens, tenant IDs, and subscription IDs out of source, logs, and screenshots.</p></div></section>
+        <nav class="pager" aria-label="Workshop pagination"><a class="prev" href="../topics/architecture-migration.html"><small>Previous</small><strong>&larr; Architecture and Migration</strong></a><a class="next" href="lab01-create-app.html"><small>Next</small><strong>Lab 01: Deploy Your Linux API &rarr;</strong></a></nav>
       </main>
-      <aside class="toc" aria-label="Table of contents"><h3>On This Page</h3><a href="#path">Follow the Path</a><a href="#catalog">Lab Catalog</a><a href="#prerequisites">Common Prerequisites</a></aside>
+      <aside class="toc" aria-label="Table of contents"><h3>On This Page</h3><a href="#path">Follow the Path</a><a href="#tracks">Choose a Track</a><a href="#catalog">Lab Catalog</a><a href="#prerequisites">Common Prerequisites</a></aside>
     </div>
   </div>
   <script type="module" src="../assets/site.js"></script>

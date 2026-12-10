@@ -9,7 +9,7 @@ const WORKSHOP = {
   tagline: "Developer Workshop",
   brandIcon: "images/azure/10035-icon-service-App-Services.svg",
   copyright: "Created by Walid Amro (CSA at Microsoft)",
-  lastUpdated: "2026-12-04",
+  lastUpdated: "2026-12-10",
   showTrainerLink: true,
   footerLinks: [
     { label: "Home", href: "index.html" },
@@ -47,10 +47,13 @@ const TOPICS = [
 
 const LABS = [
   { key: "labs", label: "Labs Overview", href: "labs/index.html", dot: "dot-blue" },
-  { key: "lab01-create-app", label: "Lab 01: Create an App", href: "labs/lab01-create-app.html", dot: "dot-green" },
-  { key: "lab02-deploy-configure", label: "Lab 02: Deploy and Configure a .NET App", href: "labs/lab02-deploy-configure.html", dot: "dot-blue" },
-  { key: "lab03-release-observe", label: "Lab 03: Release and Observe", href: "labs/lab03-release-observe.html", dot: "dot-orange" },
-  { key: "lab04-managed-identity", label: "Lab 04: Managed Identity and Key Vault", href: "labs/lab04-managed-identity.html", dot: "dot-purple" }
+  { key: "lab01-create-app", label: "Lab 01: Deploy Your Linux API", href: "labs/lab01-create-app.html", dot: "dot-green" },
+  { key: "lab02-deploy-configure", label: "Lab 02: Application Insights", href: "labs/lab02-deploy-configure.html", dot: "dot-purple" },
+  { key: "lab03-release-observe", label: "Lab 03: Scale and Release", href: "labs/lab03-release-observe.html", dot: "dot-orange" },
+  { key: "lab04-managed-identity", label: "Lab 04: Managed Identity, Blob, and Key Vault", href: "labs/lab04-managed-identity.html", dot: "dot-blue" },
+  { key: "lab05-load-testing", label: "Lab 05: Load Test Autoscale", href: "labs/lab05-load-testing.html", dot: "dot-orange" },
+  { key: "lab06-entra-id", label: "Lab 06: Protect with Entra ID", href: "labs/lab06-entra-id.html", dot: "dot-red" },
+  { key: "lab07-github-actions", label: "Lab 07: Federated GitHub Deployment", href: "labs/lab07-github-actions.html", dot: "dot-green" }
 ];
 
 /* ===================================================================================== */

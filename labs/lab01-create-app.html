@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lab 01: Create an App &middot; Azure App Service Workshop</title>
-  <meta name="description" content="Create a dedicated resource group, Linux App Service plan, and .NET web app in the Azure portal for the workshop labs." />
+  <title>Lab 01: Deploy Your Linux API &middot; Azure App Service Workshop</title>
+  <meta name="description" content="Choose .NET, Python, or Java, create a resource group and Free Linux App Service plan, and manually deploy your workshop API from VS Code." />
   <script>(function(){var t=localStorage.getItem("workshop-theme");document.documentElement.setAttribute("data-theme",(t==="light"||t==="dark")?t:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));})();</script>
   <link rel="icon" type="image/svg+xml" href="../images/azure/10035-icon-service-App-Services.svg" />
   <link rel="stylesheet" href="../assets/site.css" />
@@ -12,94 +12,101 @@
 <body data-root=".." data-active="lab01-create-app">
   <div class="page">
     <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../index.html">Home</a><span class="sep">/</span><a href="index.html">Labs</a><span class="sep">/</span><span>Lab 01</span></nav>
-    <header class="hero"><h1>Lab 01: Create an App</h1><p class="subtitle">Create the Linux app and slot-capable plan that you will reuse throughout the workshop.</p><div class="badge-row"><span class="badge">Portal + CLI</span><span class="badge">L300</span><span class="badge">~25 min</span></div></header>
-    <div class="layout">
-      <main class="content">
-        <section id="scenario" class="section-card reveal">
-          <h2>Scenario and Objectives</h2>
-          <p>Your team needs a managed host for a small web API and a safe place to test a later release. You will create a dedicated lab environment that can be removed as one resource group.</p>
-          <ul><li>Choose an eligible paid plan.</li><li>Create a Linux App Service app.</li><li>Locate its actual default hostname and confirm the resources exist.</li></ul>
-          <div class="callout"><strong>Related topic:</strong> <a href="../topics/app-service-plans.html">App Service Plans</a></div>
-        </section>
-        <section id="architecture" class="section-card reveal">
-          <h2>Architecture</h2>
-          <div class="diagram-wrap"><pre class="mermaid">
+    <header class="hero"><h1>Lab 01: Deploy Your Linux API</h1><p class="subtitle">Choose one language track, start on Free F1, and manually deploy from VS Code. Keep this same API for every later lab.</p><div class="badge-row"><span class="badge">VS Code + CLI</span><span class="badge">.NET / Python / Java</span><span class="badge">L200</span><span class="badge">~45 min</span></div></header>
+    <div class="layout"><main class="content">
+      <section id="scenario" class="section-card reveal"><h2>Scenario and Objectives</h2><p>You need a small API that your team can deploy before investing in dedicated capacity. You will create its resource group first, deploy it on Linux Free F1, and keep it for the monitoring, scaling, and security exercises.</p><ul><li>Choose .NET, Python, or Java and run the matching sample.</li><li>Create a dedicated resource group and Linux F1 plan.</li><li>Deploy manually with the VS Code App Service extension.</li><li>Verify healthy, slow, and intentionally failing endpoints.</li></ul><div class="callout"><strong>Related topics:</strong> <a href="../topics/app-service-plans.html">App Service Plans</a> and <a href="../topics/deployment-releases.html">Deployment and Releases</a>.</div></section>
+      <section id="architecture" class="section-card reveal"><h2>Architecture</h2><div class="diagram-wrap"><pre class="mermaid">
 flowchart LR
-    U[Your browser] --> APP[Web app]
-    APP --> PLAN[App Service plan]
-    PLAN --> RG[Lab resource group]
-    class U external
-    class APP,PLAN azure
+    DEV[VS Code] -->|deploy| API[Linux API]
+    RG[Resource group] --> PLAN[Free F1 plan]
+    PLAN --> API
+    USER[Client] --> API
+    class DEV,USER external
     class RG neutral
-          </pre></div>
-          <p class="diagram-caption">The resource group contains the app and its plan; later labs add a slot and a vault.</p>
-        </section>
-        <section id="prerequisites" class="section-card reveal">
-          <h2>Prerequisites and Names</h2>
-          <ul>
-            <li>A nonproduction Azure subscription with permission to create resource groups, App Service plans, and web apps. Lab 04 also needs permission to create a vault and assign roles.</li>
-            <li>Visual Studio Code, PowerShell 7, Azure CLI, and the .NET 11 SDK installed locally. Sign in with an account authorized for the chosen subscription.</li>
-            <li>A region and quota that support a paid Standard or Premium Linux plan with deployment slots. Review the price and your organization's policies before creating resources.</li>
-          </ul>
-          <p>Choose a unique suffix of 6&ndash;10 lowercase letters or digits and use it in all four labs. The app and vault names must be globally unique.</p>
-          <div class="table-wrap"><table><thead><tr><th>Resource</th><th>Suggested name</th></tr></thead><tbody>
-            <tr><td>Resource group</td><td><code>rg-asw-&lt;suffix&gt;</code></td></tr>
-            <tr><td>App Service plan</td><td><code>asp-asw-&lt;suffix&gt;</code></td></tr>
-            <tr><td>Web app</td><td><code>app-asw-&lt;suffix&gt;</code></td></tr>
-            <tr><td>Key vault, created in Lab 04</td><td><code>kv-asw-&lt;suffix&gt;</code></td></tr>
-          </tbody></table></div>
-          <div class="callout warning"><strong>Important:</strong> The plan incurs charges while it exists, even if the app is stopped. Use only a resource group dedicated to these labs; never delete a shared group.</div>
-          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/quickstart-dotnetcore" target="_blank" rel="noopener">ASP.NET Core quickstart and prerequisites</a>, <a href="https://learn.microsoft.com/azure/app-service/deploy-staging-slots" target="_blank" rel="noopener">Slot requirements</a></div>
-        </section>
-        <section id="build" class="section-card reveal">
-          <h2>Build</h2>
-          <h3>Step 1: Sign In and Select a Subscription</h3>
-          <ol>
-            <li>Open PowerShell 7 and check that <code>dotnet --list-sdks</code> includes a .NET 11 SDK and that <code>az version</code> runs.</li>
-            <li>Sign in with <code>az login</code>.</li>
-            <li>Set the subscription you are authorized to use, replacing the placeholder below.</li>
-          </ol>
-          <span class="code-label">PowerShell 7</span>
-          <pre class="code" data-lang="powershell">az account set --subscription '&lt;subscription-name-or-id&gt;'
-az account show --output table</pre>
-          <p>Confirm the displayed subscription is the intended nonproduction subscription before continuing.</p>
-          <h3>Step 2: Create the Web App</h3>
-          <ol>
-            <li>In the <a href="https://portal.azure.com" target="_blank" rel="noopener">Azure portal</a>, search for <strong>App Services</strong> and select <strong>Create</strong> &gt; <strong>Web App</strong>.</li>
-            <li>On <strong>Basics</strong>, select the same subscription and create the dedicated resource group from the names table.</li>
-            <li>Enter the web app name, select <strong>Code</strong>, the <strong>.NET 11</strong> runtime, <strong>Linux</strong>, and an available region.</li>
-            <li>Create the named App Service plan and choose an available paid Standard or Premium plan that supports deployment slots.</li>
-            <li>Review the estimated charges and other defaults, then select <strong>Review + create</strong> and <strong>Create</strong>.</li>
-            <li>After deployment succeeds, select <strong>Go to resource</strong>.</li>
-          </ol>
-          <p>For a predictable lab cost, do not add optional services unless your organization requires them. The portal may generate a hostname containing a hash and region; use the hostname shown on the app's <strong>Overview</strong> page rather than constructing one.</p>
-          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/quickstart-dotnetcore" target="_blank" rel="noopener">Create an App Service web app</a>, <a href="https://learn.microsoft.com/azure/app-service/overview-hosting-plans" target="_blank" rel="noopener">Plan capacity and billing</a></div>
-        </section>
-        <section id="test" class="section-card reveal">
-          <h2>Test and Verify</h2>
-          <ol><li>Open the app's <strong>Overview</strong> page and follow its default domain link.</li><li>Open the dedicated resource group and inspect its resources.</li></ol>
-          <ul class="checklist"><li>The web app and its plan exist in the intended resource group and region.</li><li>The selected Linux tier supports deployment slots.</li><li>The default site responds; your own application is deployed in Lab 02.</li></ul>
-        </section>
-        <section id="troubleshoot" class="section-card reveal">
-          <h2>Troubleshooting</h2>
-          <div class="table-wrap"><table><thead><tr><th>Symptom</th><th>Check</th></tr></thead><tbody>
-            <tr><td>Name unavailable</td><td>Choose a different suffix and use it consistently in the remaining labs.</td></tr>
-            <tr><td>Plan or runtime unavailable</td><td>Check subscription quota and region availability; choose another supported Standard or Premium SKU or region.</td></tr>
-            <tr><td>Cannot reach the app</td><td>Use the actual default domain from <strong>Overview</strong> and check your organization's network and public-access policies.</td></tr>
-          </tbody></table></div>
-        </section>
-        <section id="cleanup" class="section-card reveal">
-          <h2>Cleanup and References</h2>
-          <p>Keep the resources if you are continuing. If you stop now, replace the placeholder with your own dedicated group name and delete it; confirm the name before running the command.</p>
-          <span class="code-label">PowerShell 7 / Azure CLI</span><pre class="code" data-lang="powershell">az group delete --name 'rg-asw-&lt;suffix&gt;' --yes --no-wait</pre>
-          <p>Deletion is asynchronous. The paid plan continues to incur charges until it is deleted.</p>
-          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/azure-resource-manager/management/manage-resource-groups-portal" target="_blank" rel="noopener">Manage resource groups</a>, <a href="https://learn.microsoft.com/azure/app-service/quickstart-dotnetcore" target="_blank" rel="noopener">App Service quickstart</a></div>
-        </section>
-        <nav class="pager" aria-label="Lab pagination"><a class="prev" href="index.html"><small>Previous</small><strong>&larr; Labs Overview</strong></a><a class="next" href="lab02-deploy-configure.html"><small>Next</small><strong>Lab 02: Deploy and Configure a .NET App &rarr;</strong></a></nav>
-      </main>
-      <aside class="toc" aria-label="Table of contents"><h3>On This Page</h3><a href="#scenario">Scenario</a><a href="#architecture">Architecture</a><a href="#prerequisites">Prerequisites</a><a href="#build">Build</a><a href="#test">Test and Verify</a><a href="#troubleshoot">Troubleshooting</a><a href="#cleanup">Cleanup</a></aside>
-    </div>
-  </div>
-  <script type="module" src="../assets/site.js"></script>
+    class PLAN,API azure
+      </pre></div><p class="diagram-caption">Blue shows the Linux hosting resources; gray groups them; dashed nodes are your workstation and client.</p></section>
+      <section id="prerequisites" class="section-card reveal"><h2>Prerequisites and Names</h2><ul><li>Use a nonproduction Azure subscription with resource-creation permission and an available Linux F1 quota. Later labs require paid S1 capacity, role-assignment permission, and tenant app-registration permission.</li><li>Install VS Code with <strong>Azure App Service</strong>, PowerShell 7, Azure CLI, and Git. Install only your track's tools below.</li><li>Clone this workshop repository using VS Code <strong>Git: Clone</strong>, then open its root folder. The runnable samples are under <code>docs\workshop\samples</code>.</li></ul>
+        <div class="table-wrap"><table><thead><tr><th>Track</th><th>Local tools</th><th>Sample folder</th><th>Linux runtime</th></tr></thead><tbody>
+          <tr><td>.NET web API</td><td>.NET 10 SDK; C# Dev Kit</td><td><code>samples\dotnet</code></td><td><code>DOTNETCORE:10.0</code></td></tr>
+          <tr><td>Python Flask API</td><td>Python 3.13; Python extension</td><td><code>samples\python</code></td><td><code>PYTHON:3.13</code></td></tr>
+          <tr><td>Java Spring Boot API</td><td>JDK 21; Maven 3.9+; Extension Pack for Java</td><td><code>samples\java</code></td><td><code>JAVA:21-java21</code></td></tr>
+        </tbody></table></div><p>The folder paths above are relative to <code>docs\workshop</code>. Python 3.13 is intentional: it is within the documented Linux App Service autoinstrumentation range used in Lab 02. Use <code>az webapp list-runtimes --os linux</code> to confirm the exact runtime identifiers before creating the app.</p>
+        <div class="table-wrap"><table><thead><tr><th>Resource</th><th>Name</th></tr></thead><tbody><tr><td>Resource group</td><td><code>rg-asw-&lt;suffix&gt;</code></td></tr><tr><td>Linux plan</td><td><code>plan-asw-&lt;suffix&gt;</code></td></tr><tr><td>Web app</td><td><code>app-asw-&lt;suffix&gt;</code></td></tr></tbody></table></div><p>Choose 6&ndash;10 lowercase letters or digits for <code>&lt;suffix&gt;</code>. Use the same suffix, subscription, region, app, and language in every lab. If you complete multiple tracks, use a separate suffix and resource group for each.</p><div class="callout warning"><strong>Important:</strong> Use demonstration data only. Do not commit credentials, tenant or subscription identifiers, publish profiles, local environments, or generated build output.</div>
+        <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/quickstart-dotnetcore?pivots=development-environment-vscode" target="_blank" rel="noopener">.NET with VS Code</a>, <a href="https://learn.microsoft.com/azure/app-service/quickstart-python" target="_blank" rel="noopener">Python quickstart</a>, <a href="https://learn.microsoft.com/azure/app-service/quickstart-java" target="_blank" rel="noopener">Java quickstart</a>, and <a href="https://learn.microsoft.com/azure/app-service/monitor-app-service" target="_blank" rel="noopener">autoinstrumentation support</a>.</div>
+      </section>
+      <section id="build" class="section-card reveal"><h2>Build</h2>
+        <h3>Step 1: Create the Resource Group and Free Linux Plan</h3><ol><li>Open a PowerShell 7 terminal at the repository root.</li><li>Set the values below and sign in to your approved lab subscription.</li><li>Create the resource group before the plan.</li></ol>
+        <pre class="code" data-lang="powershell">$ErrorActionPreference = 'Stop'
+$suffix = '&lt;suffix&gt;'
+$location = 'eastus' # Choose an approved region with available F1 and S1 capacity.
+$resourceGroup = "rg-asw-$suffix"
+$planName = "plan-asw-$suffix"
+$appName = "app-asw-$suffix"
+$repoRoot = (Get-Location).Path
+az login
+if ($LASTEXITCODE -ne 0) { throw 'Sign-in failed.' }
+az account set --subscription '&lt;your-lab-subscription&gt;'
+if ($LASTEXITCODE -ne 0) { throw 'Subscription selection failed.' }
+az group create --name $resourceGroup --location $location --output none
+if ($LASTEXITCODE -ne 0) { throw 'Resource group creation failed.' }
+az appservice plan create --resource-group $resourceGroup --name $planName --location $location --is-linux --sku F1 --output none
+if ($LASTEXITCODE -ne 0) { throw 'F1 plan creation failed. Check quota and region; do not silently select a paid SKU.' }</pre>
+        <p>Expect an empty Linux F1 plan in your dedicated group. F1 cannot scale out; you can still scale <em>up</em> to a paid tier later. Do not load test F1 or substitute Basic B1 as an equivalent no-scale-out tier: Basic already supports manual scale-out.</p>
+        <h3>Step 2: Prepare Your Track</h3><p>Run only one track's commands. Read the source before running it: each sample has the same route contract and uses no real customer data.</p>
+        <details class="solution" id="dotnet"><summary>.NET: Build and run</summary><p>Source: <a href="../samples/dotnet/Program.cs">Program.cs</a> and <a href="../samples/dotnet/WorkshopApi.csproj">project file</a>.</p><pre class="code" data-lang="powershell">$track = 'dotnet'
+$runtime = 'DOTNETCORE:10.0'
+$projectDir = Join-Path $repoRoot 'docs\workshop\samples\dotnet'
+Set-Location $projectDir
+dotnet restore
+if ($LASTEXITCODE -ne 0) { throw 'Restore failed.' }
+dotnet run --no-launch-profile --urls http://localhost:5000</pre><p>Stop with <kbd>Ctrl</kbd>+<kbd>C</kbd> after checking <code>http://localhost:5000/health</code>. Publish the framework-dependent app for the Linux runtime:</p><pre class="code" data-lang="powershell">dotnet publish --configuration Release --output .\publish
+if ($LASTEXITCODE -ne 0) { throw 'Publish failed.' }</pre><p>Use the <code>publish</code> folder, not the source folder, as the deployment folder in Step 4.</p></details>
+        <details class="solution" id="python"><summary>Python: Build and run</summary><p>Source: <a href="../samples/python/app.py">app.py</a> and <a href="../samples/python/requirements.txt">requirements.txt</a>.</p><pre class="code" data-lang="powershell">$track = 'python'
+$runtime = 'PYTHON:3.13'
+$projectDir = Join-Path $repoRoot 'docs\workshop\samples\python'
+Set-Location $projectDir
+py -3.13 -m venv .venv
+if ($LASTEXITCODE -ne 0) { throw 'Virtual environment creation failed.' }
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+if ($LASTEXITCODE -ne 0) { throw 'Dependency installation failed.' }
+.\.venv\Scripts\python.exe -m flask --app app run --port 5000</pre><p>Stop with <kbd>Ctrl</kbd>+<kbd>C</kbd> after checking <code>http://localhost:5000/health</code>. Deploy source with <code>requirements.txt</code> at its root, not your local virtual environment.</p></details>
+        <details class="solution" id="java"><summary>Java: Build and run</summary><p>Source: <a href="../samples/java/pom.xml">pom.xml</a>, <a href="../samples/java/src/main/java/workshop/WorkshopApi.java">WorkshopApi.java</a>, and <a href="../samples/java/src/main/resources/application.properties">application.properties</a>.</p><pre class="code" data-lang="powershell">$track = 'java'
+$runtime = 'JAVA:21-java21'
+$projectDir = Join-Path $repoRoot 'docs\workshop\samples\java'
+Set-Location $projectDir
+java -version
+mvn clean package
+if ($LASTEXITCODE -ne 0) { throw 'Maven build failed. Check JDK 21 and Maven.' }
+java -jar .\target\app.jar --server.port=5000</pre><p>Stop with <kbd>Ctrl</kbd>+<kbd>C</kbd> after checking <code>http://localhost:5000/health</code>. Deploy <code>target\app.jar</code> as a Java SE executable JAR, not a Tomcat WAR.</p></details>
+        <h3>Step 3: Create the Matching Web App</h3><ol><li>Confirm that your track's <code>$runtime</code> is listed by the runtime query.</li><li>Create the app on your existing F1 plan.</li></ol><pre class="code" data-lang="powershell">az webapp list-runtimes --os linux --output table
+if ($LASTEXITCODE -ne 0) { throw 'Runtime lookup failed.' }
+az webapp create --resource-group $resourceGroup --plan $planName --name $appName --runtime $runtime --output none
+if ($LASTEXITCODE -ne 0) { throw 'App creation failed. Check runtime, name availability, and F1 capacity.' }
+az webapp update --resource-group $resourceGroup --name $appName --https-only true --output none
+if ($LASTEXITCODE -ne 0) { throw 'HTTPS configuration failed.' }
+az webapp config appsettings set --resource-group $resourceGroup --name $appName --slot-settings WORKSHOP_STAGE=production --output none
+if ($LASTEXITCODE -ne 0) { throw 'Stage configuration failed.' }</pre>
+        <p>For Python only, enable remote dependency installation and use a bounded, single-worker baseline that still lets health requests run during work:</p><pre class="code" data-lang="powershell"># Python track only
+az webapp config appsettings set --resource-group $resourceGroup --name $appName --settings SCM_DO_BUILD_DURING_DEPLOYMENT=true --output none
+if ($LASTEXITCODE -ne 0) { throw 'Remote build configuration failed.' }
+az webapp config set --resource-group $resourceGroup --name $appName --startup-file 'gunicorn --bind=0.0.0.0:8000 --workers=1 --threads=4 --timeout=120 app:app' --output none
+if ($LASTEXITCODE -ne 0) { throw 'Python startup configuration failed.' }</pre>
+        <h3>Step 4: Deploy Manually from VS Code</h3><ol><li>Open your <code>$projectDir</code> folder in VS Code.</li><li>Open the <strong>Azure</strong> view and sign in to the same subscription.</li><li>Refresh <strong>Resources</strong> and locate your existing web app under <strong>App Services</strong>.</li><li>For .NET, right-click the <code>publish</code> folder and choose <strong>Deploy to Web App</strong>. For Python, run <strong>Azure App Service: Deploy to Web App</strong> from the Command Palette and choose the project folder. For Java, right-click <code>target\app.jar</code> and choose <strong>Deploy to Web App</strong>.</li><li>Select your existing <code>app-asw-&lt;suffix&gt;</code>, not <strong>Create New Web App</strong>, and confirm <strong>Deploy</strong>.</li><li>Inspect the <strong>Azure App Service</strong> output channel until deployment completes, then choose <strong>Browse Website</strong>.</li></ol><p>For Python, exclude <code>.venv</code>, <code>__pycache__</code>, and <code>.git</code> from deployment when prompted to add deployment configuration. Confirm the deployment log installs requirements. Keep Application Insights disabled until Lab 02, and do not enable CI/CD yet.</p><div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/quickstart-dotnetcore?pivots=development-environment-vscode" target="_blank" rel="noopener">VS Code deployment</a>, <a href="https://learn.microsoft.com/azure/app-service/quickstart-java" target="_blank" rel="noopener">Java deployment options</a>, <a href="https://learn.microsoft.com/azure/app-service/configure-language-python" target="_blank" rel="noopener">Python startup and remote builds</a>, and <a href="https://learn.microsoft.com/azure/app-service/overview-hosting-plans" target="_blank" rel="noopener">Free tier scaling limits</a>.</div>
+      </section>
+      <section id="test" class="section-card reveal"><h2>Test and Verify</h2><p>Discover the actual hostname instead of constructing it: secure default hostnames can include an extra suffix. Save your nonsecret lab names and track locally so you can recreate variables in later terminals.</p><pre class="code" data-lang="powershell">$hostname = az webapp show --resource-group $resourceGroup --name $appName --query defaultHostName --output tsv
+if ($LASTEXITCODE -ne 0 -or -not $hostname) { throw 'Hostname lookup failed.' }
+$prodUrl = "https://$hostname"
+Invoke-RestMethod "$prodUrl/"
+Invoke-RestMethod "$prodUrl/health"
+# Run /work only once on F1; do not send parallel traffic.
+Measure-Command { Invoke-RestMethod "$prodUrl/work" }
+$failure = Invoke-WebRequest "$prodUrl/fail" -SkipHttpErrorCheck
+$failure.StatusCode
+az appservice plan show --resource-group $resourceGroup --name $planName --query '{sku:sku.name,linux:reserved}' --output table</pre><ul class="checklist"><li>The root reports your track, version <code>1</code>, and stage <code>production</code>.</li><li><code>/health</code> returns HTTP 200 and <code>status: ok</code>.</li><li><code>/work</code> returns HTTP 200 with <code>durationMs</code> at least 2000; client time can be longer.</li><li><code>/fail</code> returns HTTP 500 by design, not a healthy 200 response.</li><li>The plan reports <code>F1</code> and <code>linux: true</code>; inspect <strong>Scale out</strong> to confirm scale-out requires upgrading.</li></ul><p><code>/work</code> deliberately burns CPU for approximately two seconds rather than sleeping. It is an artificial, bounded teaching workload, not production code. <code>/health</code> is a liveness demonstration, not a dependency readiness check. <code>/blob</code> returns 503 until Lab 04 configures storage; <code>/configuration-status</code> reports a boolean, never a secret.</p></section>
+      <section id="troubleshoot" class="section-card reveal"><h2>Troubleshooting</h2><div class="table-wrap"><table><thead><tr><th>Symptom</th><th>Check</th></tr></thead><tbody><tr><td>F1 creation rejected</td><td>Check approved regions, F1 quota, and subscription policy. Do not upgrade silently; resolve access or region before continuing.</td></tr><tr><td>Default page or startup failure</td><td>Confirm the selected app and runtime. Deploy .NET publish contents, Python source with remote build, or the Java executable JAR.</td></tr><tr><td>Python dependency or startup error</td><td>Check deployment logs, requirements at package root, <code>SCM_DO_BUILD_DURING_DEPLOYMENT</code>, and the Gunicorn startup command.</td></tr><tr><td>F1 becomes unavailable</td><td>Inspect CPU quota usage and stop repeated work requests. Wait for quota reset; load testing belongs after the S1 upgrade.</td></tr></tbody></table></div></section>
+      <section id="cleanup" class="section-card reveal"><h2>Cleanup and References</h2><p>Keep this group, app, plan, and local project for Lab 02. If you stop permanently, delete only your dedicated group:</p><pre class="code" data-lang="powershell">az group delete --name 'rg-asw-&lt;suffix&gt;' --yes --no-wait</pre><p>F1 has quotas; later paid plans and services continue charging until deleted, even if the web app is stopped. Confirm deletion completes before leaving.</p><div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/overview-hosting-plans" target="_blank" rel="noopener">Plan behavior and billing</a>.</div></section>
+      <nav class="pager" aria-label="Lab pagination"><a class="prev" href="index.html"><small>Previous</small><strong>&larr; Labs Overview</strong></a><a class="next" href="lab02-deploy-configure.html"><small>Next</small><strong>Lab 02: Application Insights &rarr;</strong></a></nav>
+    </main><aside class="toc" aria-label="Table of contents"><h3>On This Page</h3><a href="#scenario">Scenario</a><a href="#architecture">Architecture</a><a href="#prerequisites">Prerequisites</a><a href="#build">Build</a><a href="#test">Test and Verify</a><a href="#troubleshoot">Troubleshooting</a><a href="#cleanup">Cleanup</a></aside></div>
+  </div><script type="module" src="../assets/site.js"></script>
 </body>
 </html>

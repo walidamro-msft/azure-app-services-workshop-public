@@ -1,0 +1,92 @@
+name: Build, test, and deploy workshop API
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: workshop-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: workshop
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TRACK: ${{ vars.WORKSHOP_TRACK }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate selected track
+        shell: bash
+        run: |
+          case "$TRACK" in
+            dotnet|python|java) ;;
+            *) echo "::error::Set WORKSHOP_TRACK to dotnet, python, or java"; exit 1 ;;
+          esac
+      - uses: actions/setup-dotnet@v4
+        if: env.TRACK == 'dotnet'
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-python@v5
+        if: env.TRACK == 'python'
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-java@v4
+        if: env.TRACK == 'java'
+        with:
+          distribution: microsoft
+          java-version: '21'
+      - name: Build deployment artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/package"
+          case "$TRACK" in
+            dotnet)
+              dotnet publish WorkshopApi.csproj -c Release -o "$RUNNER_TEMP/package"
+              echo "DEPLOY_PACKAGE=$RUNNER_TEMP/package" >> "$GITHUB_ENV"
+              ;;
+            python)
+              python -m pip install -r requirements.txt
+              cp app.py requirements.txt "$RUNNER_TEMP/package/"
+              echo "DEPLOY_PACKAGE=$RUNNER_TEMP/package" >> "$GITHUB_ENV"
+              ;;
+            java)
+              mvn --batch-mode clean package
+              cp target/app.jar "$RUNNER_TEMP/package/app.jar"
+              echo "DEPLOY_PACKAGE=$RUNNER_TEMP/package/app.jar" >> "$GITHUB_ENV"
+              ;;
+          esac
+      - name: Verify the local API contract before Azure login
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$TRACK" in
+            dotnet) dotnet "$RUNNER_TEMP/package/WorkshopApi.dll" --urls http://127.0.0.1:5000 > "$RUNNER_TEMP/api.log" 2>&1 & ;;
+            python) python -m flask --app app run --port 5000 > "$RUNNER_TEMP/api.log" 2>&1 & ;;
+            java) java -jar target/app.jar --server.port=5000 > "$RUNNER_TEMP/api.log" 2>&1 & ;;
+          esac
+          api_pid=$!
+          trap 'kill "$api_pid"; cat "$RUNNER_TEMP/api.log"' EXIT
+          curl --retry 30 --retry-connrefused --retry-delay 2 --fail --silent --show-error \
+            http://127.0.0.1:5000/health | jq -e '.status == "ok"'
+          curl --fail --silent --show-error http://127.0.0.1:5000/work \
+            | jq -e '.durationMs >= 2000'
+          status=$(curl --silent --show-error -o /dev/null -w '%{http_code}' http://127.0.0.1:5000/fail)
+          test "$status" = 500
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ vars.AZURE_WEBAPP_NAME }}
+          package: ${{ env.DEPLOY_PACKAGE }}

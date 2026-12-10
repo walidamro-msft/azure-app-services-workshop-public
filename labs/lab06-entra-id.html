@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab 06: Protect with Entra ID &middot; Azure App Service Workshop</title>
+  <meta name="description" content="Require Microsoft Entra authentication for the existing API, test browser and bearer-token access, and preserve its managed identity and Key Vault access." />
+  <script>(function(){var t=localStorage.getItem("workshop-theme");document.documentElement.setAttribute("data-theme",(t==="light"||t==="dark")?t:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));})();</script>
+  <link rel="icon" type="image/svg+xml" href="../images/azure/10035-icon-service-App-Services.svg" />
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body data-root=".." data-active="lab06-entra-id">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../index.html">Home</a><span class="sep">/</span><a href="index.html">Labs</a><span class="sep">/</span><span>Lab 06</span></nav>
+    <header class="hero"><h1>Lab 06: Protect with Entra ID</h1><p class="subtitle">Require incoming users and API clients to authenticate, while the app keeps its separate outbound managed identity.</p><div class="badge-row"><span class="badge">All three tracks</span><span class="badge">Portal + PowerShell</span><span class="badge">L300</span><span class="badge">~40 min</span></div></header>
+    <div class="layout"><main class="content">
+      <section id="scenario" class="section-card reveal"><h2>Scenario and Objectives</h2><p>Your monitored and scaled API should no longer accept anonymous callers. You will add Entra authentication without changing its language-specific application code or replacing its Blob and vault permissions.</p><ul><li>Require single-tenant Microsoft Entra authentication at App Service.</li><li>Return HTTP 401 to anonymous API clients.</li><li>Verify authenticated browser and delegated bearer-token calls.</li><li>Confirm the app still reads Blob Storage and its Key Vault reference.</li></ul><div class="callout"><strong>Related topics:</strong> <a href="../topics/networking-security.html">Networking and Security</a> and <a href="../topics/configuration-identity.html">Configuration and Identity</a>.</div></section>
+      <section id="architecture" class="section-card reveal"><h2>Architecture</h2><div class="diagram-wrap"><pre class="mermaid">
+flowchart LR
+    CLIENT[Browser or API client] --> ENTRA[Entra sign-in]
+    ENTRA -->|token| AUTH[App Service Authentication]
+    CLIENT --> AUTH
+    AUTH --> API[Existing API]
+    API --> MI[Managed identity]
+    MI --> DATA[(Blob and Key Vault)]
+    class CLIENT external
+    class ENTRA,AUTH,API,MI azure
+    class DATA data
+      </pre></div><p class="diagram-caption">Blue shows incoming authentication and the separate outbound app identity; teal stores the data. A signed-in user does not inherit the app's Azure RBAC roles.</p></section>
+      <section id="prerequisites" class="section-card reveal"><h2>Prerequisites and Names</h2><ul><li>Complete <a href="lab05-load-testing.html">Lab 05</a>; stop all tests, disable autoscale, and keep one S1 instance.</li><li>Keep the same API, managed identity, Blob container role, and Key Vault reference.</li><li>Use an approved workforce tenant with permission to register applications and grant or request delegated API consent. Have a tenant administrator available where policy requires it.</li></ul><div class="table-wrap"><table><thead><tr><th>Resource</th><th>Name</th></tr></thead><tbody><tr><td>Existing group / API</td><td><code>rg-asw-&lt;suffix&gt;</code> / <code>app-asw-&lt;suffix&gt;</code></td></tr><tr><td>API sign-in registration</td><td><code>asw-api-&lt;suffix&gt;</code></td></tr><tr><td>Public client registration</td><td><code>asw-client-&lt;suffix&gt;</code></td></tr><tr><td>Delegated scope</td><td><code>api://&lt;api-client-id&gt;/workshop.read</code></td></tr></tbody></table></div><div class="callout warning"><strong>Important:</strong> Directory registrations are not deleted with the Azure resource group. Keep their names privately for cleanup. Never commit tokens, client secrets, or tenant identifiers. Do not disable tenant security policies to complete the exercise.</div></section>
+      <section id="build" class="section-card reveal"><h2>Build</h2>
+        <h3>Step 1: Add Microsoft as the Identity Provider</h3><ol><li>Open the production app &gt; <strong>Settings</strong> &gt; <strong>Authentication</strong> &gt; <strong>Add identity provider</strong>.</li><li>Select <strong>Microsoft</strong> and <strong>Workforce configuration (current tenant)</strong>.</li><li>Select <strong>Create new app registration</strong>, name it <code>asw-api-&lt;suffix&gt;</code>, and choose <strong>Current tenant - Single tenant</strong>.</li><li>Keep the client application requirement limited to the application itself for the initial browser test. Keep tenant access restricted to the same tenant; do not select unrestricted clients or tenants.</li><li>Set <strong>Restrict access</strong> to <strong>Require authentication</strong>.</li><li>Set <strong>Unauthenticated requests</strong> to <strong>HTTP 401 Unauthorized</strong> for this API, and keep <strong>Token store</strong> enabled.</li><li>Review <strong>Permissions</strong>, do not add unnecessary Microsoft Graph permissions, then select <strong>Add</strong>.</li></ol><p>For a browser-only website, HTTP 302 redirect is a reasonable alternative; this API path deliberately keeps HTTP 401. The generated authentication secret stays in the platform's protected setting; do not copy it into code. Your existing <code>WORKSHOP_SECRET</code> remains a Key Vault reference.</p>
+        <h3>Step 2: Verify Interactive Sign-In</h3><ol><li>Copy the actual production hostname from <strong>Overview</strong>.</li><li>Open a private browser window and request <code>https://&lt;actual-production-hostname&gt;/health</code>. Expect HTTP 401 before sign-in.</li><li>Open <code>https://&lt;actual-production-hostname&gt;/.auth/login/aad</code> explicitly to start interactive sign-in.</li><li>Sign in with an approved account in the configured tenant, then revisit <code>/health</code>, <code>/blob</code>, and <code>/configuration-status</code> in that same browser session.</li></ol><p>Expect health 200, the demonstration blob, and <code>secretAvailable: true</code>. A browser session cookie authenticates these calls; an unauthenticated PowerShell client remains blocked.</p>
+        <h3>Step 3: Configure a Delegated API Client</h3><ol><li>Open the API app registration in Microsoft Entra &gt; <strong>App registrations</strong>. Under <strong>Expose an API</strong>, set <strong>Application ID URI</strong> to <code>api://&lt;api-client-id&gt;</code>.</li><li>Add an enabled delegated scope named <code>workshop.read</code>, with a display name such as <code>Read workshop API</code> and a description explaining the lab access. Choose who can consent according to tenant policy.</li><li>Create a separate single-tenant app registration named <code>asw-client-&lt;suffix&gt;</code> for a public command-line client; do not create a client secret.</li><li>On its <strong>Authentication</strong> page, enable <strong>Allow public client flows</strong> for device-code sign-in.</li><li>Under the client's <strong>API permissions</strong>, select <strong>Add a permission</strong> &gt; <strong>My APIs</strong>, select the workshop API, and add delegated <code>workshop.read</code>. Obtain administrator consent if required.</li><li>Back in the web app's Microsoft identity provider settings, add <code>api://&lt;api-client-id&gt;</code> to <strong>Allowed token audiences</strong>, retaining its own client ID if listed.</li><li>Change <strong>Client application requirement</strong> to allow only specific client applications, including the API registration itself for browser sign-in and the new public client's application ID.</li></ol><p>Authentication validates identity, issuer, audience, and the allowed client. It is not a complete application authorization policy: a real multi-operation API must also enforce scopes or app roles for each operation. This sample demonstrates delegated user calls, not client-credentials access.</p>
+        <h3>Step 4: Call with a Bearer Token</h3><p>Run locally in PowerShell 7. Fill placeholders privately, never in the committed sample. The script keeps the token in memory and prints only the health response. If tenant policy blocks device-code sign-in, use an approved interactive OAuth client instead; do not weaken policy.</p><pre class="code" data-lang="powershell">$tenant = '&lt;tenant-id&gt;'
+$apiClientId = '&lt;api-client-id&gt;'
+$callerClientId = '&lt;public-client-id&gt;'
+$prodUrl = 'https://&lt;actual-production-hostname&gt;'
+$oauth = "https://login.microsoftonline.com/$tenant/oauth2/v2.0"
+$device = Invoke-RestMethod "$oauth/devicecode" -Method Post -Body @{
+    client_id = $callerClientId
+    scope = "api://$apiClientId/workshop.read"
+}
+Write-Host $device.message # Complete sign-in privately; do not share the code.
+$deadline = [DateTimeOffset]::UtcNow.AddSeconds($device.expires_in)
+$interval = [int]$device.interval
+$token = $null
+while ([DateTimeOffset]::UtcNow -lt $deadline) {
+    Start-Sleep -Seconds $interval
+    $response = Invoke-WebRequest "$oauth/token" -Method Post -SkipHttpErrorCheck -Body @{
+        grant_type = 'urn:ietf:params:oauth:grant-type:device_code'
+        client_id = $callerClientId
+        device_code = $device.device_code
+    }
+    $payload = $response.Content | ConvertFrom-Json
+    if ($response.StatusCode -eq 200) { $token = $payload.access_token; break }
+    if ($payload.error -eq 'authorization_pending') { continue }
+    if ($payload.error -eq 'slow_down') { $interval += 5; continue }
+    throw "Sign-in failed: $($payload.error)"
+}
+if (-not $token) { throw 'Device sign-in expired or returned no access token.' }
+try {
+    Invoke-RestMethod "$prodUrl/health" -Headers @{ Authorization = "Bearer $token" }
+    Invoke-RestMethod "$prodUrl/blob" -Headers @{ Authorization = "Bearer $token" }
+} finally {
+    $token = $null
+    $payload = $null
+    $response = $null
+    $device = $null
+}</pre>
+        <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/configure-authentication-provider-aad" target="_blank" rel="noopener">Microsoft provider, audiences, and additional checks</a>, <a href="https://learn.microsoft.com/entra/identity-platform/v2-oauth2-device-code" target="_blank" rel="noopener">device authorization flow</a>, and <a href="https://learn.microsoft.com/azure/app-service/app-service-key-vault-references" target="_blank" rel="noopener">Key Vault-backed authentication settings</a>.</div>
+      </section>
+      <section id="test" class="section-card reveal"><h2>Test and Verify</h2><p>Use a separate PowerShell request without cookies or a bearer token. A login page returning 200 is not an API authentication success.</p><pre class="code" data-lang="powershell">$anonymous = Invoke-WebRequest 'https://&lt;actual-production-hostname&gt;/health' -SkipHttpErrorCheck
+if ($anonymous.StatusCode -ne 401) { throw "Expected anonymous HTTP 401; received $($anonymous.StatusCode)." }</pre><ul class="checklist"><li>An anonymous API caller receives HTTP 401.</li><li>A signed-in same-tenant browser can call health, blob, and configuration status.</li><li>A delegated access token for this API from the allowed public client returns HTTP 200.</li><li>An expired, invalid, or wrong-audience bearer token is rejected; do not paste tokens into external decoders.</li><li>Outbound Blob and vault access still uses the production managed identity and its original least-privilege RBAC roles.</li><li>No old staging slot exposes an alternate anonymous API hostname.</li></ul><p>Subsequent unauthenticated load tests will fail at the authentication layer. Preserve protection; a later authenticated performance test must acquire an appropriate short-lived API token rather than turn authentication off.</p></section>
+      <section id="troubleshoot" class="section-card reveal"><h2>Troubleshooting</h2><div class="table-wrap"><table><thead><tr><th>Symptom</th><th>Check</th></tr></thead><tbody><tr><td>Cannot create registration or consent</td><td>Use the tenant administrator's approved registration/consent process. Do not grant unrelated Graph permissions or use another tenant silently.</td></tr><tr><td>Signed-in user still receives 401/403</td><td>Check issuer, tenant, allowed client applications, audience, additional identity restrictions, and API permission consent. A token for Azure Resource Manager is not a token for your API.</td></tr><tr><td>Browser never redirects</td><td>401 is intentional for API requests. Open <code>/.auth/login/aad</code> explicitly.</td></tr><tr><td>Storage stops working</td><td>Check the app's managed identity, not the user's identity. Authentication and outbound Azure RBAC are independent controls.</td></tr></tbody></table></div></section>
+      <section id="cleanup" class="section-card reveal"><h2>Cleanup and References</h2><p>Keep authentication enabled if continuing to optional Lab 07. Otherwise stop all load runs and delete only your lab group, then delete the two lab-owned app registrations and associated enterprise applications in Entra after verifying no other app uses them.</p><pre class="code" data-lang="powershell">az group delete --name 'rg-asw-&lt;suffix&gt;' --yes --no-wait</pre><p>The plan, workspace, storage, and vault can incur charges until deletion. Confirm completion. Directory registrations are outside the group; Key Vault soft-delete can reserve its name after deletion.</p><div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/configure-authentication-provider-aad" target="_blank" rel="noopener">authentication registration and configuration</a> and <a href="https://learn.microsoft.com/azure/app-service/overview-hosting-plans" target="_blank" rel="noopener">plan billing</a>.</div></section>
+      <nav class="pager" aria-label="Lab pagination"><a class="prev" href="lab05-load-testing.html"><small>Previous</small><strong>&larr; Lab 05: Load Test Autoscale</strong></a><a class="next" href="lab07-github-actions.html"><small>Next (optional)</small><strong>Lab 07: Federated GitHub Deployment &rarr;</strong></a></nav>
+    </main><aside class="toc" aria-label="Table of contents"><h3>On This Page</h3><a href="#scenario">Scenario</a><a href="#architecture">Architecture</a><a href="#prerequisites">Prerequisites</a><a href="#build">Build</a><a href="#test">Test and Verify</a><a href="#troubleshoot">Troubleshooting</a><a href="#cleanup">Cleanup</a></aside></div>
+  </div><script type="module" src="../assets/site.js"></script>
+</body>
+</html>

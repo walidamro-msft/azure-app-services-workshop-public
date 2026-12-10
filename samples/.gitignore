@@ -1,0 +1,10 @@
+**/bin/
+**/obj/
+**/target/
+**/.venv/
+**/__pycache__/
+**/publish/
+*.zip
+.env
+.env.*
+**/.vscode/
