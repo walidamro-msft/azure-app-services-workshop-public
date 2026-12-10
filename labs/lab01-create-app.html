@@ -25,24 +25,23 @@ flowchart LR
     class RG neutral
     class PLAN,API azure
       </pre></div><p class="diagram-caption">Blue shows the Linux hosting resources; gray groups them; dashed nodes are your workstation and client.</p></section>
-      <section id="prerequisites" class="section-card reveal"><h2>Prerequisites and Names</h2><ul><li>Use a nonproduction Azure subscription with resource-creation permission and an available Linux F1 quota. Later labs require paid S1 capacity, role-assignment permission, and tenant app-registration permission.</li><li>Install VS Code with <strong>Azure App Service</strong>, PowerShell 7, Azure CLI, and Git. Install only your track's tools below.</li><li>Clone this workshop repository using VS Code <strong>Git: Clone</strong>, then open its root folder. The runnable samples are under <code>docs\workshop\samples</code>.</li></ul>
-        <div class="table-wrap"><table><thead><tr><th>Track</th><th>Local tools</th><th>Sample folder</th><th>Linux runtime</th></tr></thead><tbody>
-          <tr><td>.NET web API</td><td>.NET 10 SDK; C# Dev Kit</td><td><code>samples\dotnet</code></td><td><code>DOTNETCORE:10.0</code></td></tr>
-          <tr><td>Python Flask API</td><td>Python 3.13; Python extension</td><td><code>samples\python</code></td><td><code>PYTHON:3.13</code></td></tr>
-          <tr><td>Java Spring Boot API</td><td>JDK 21; Maven 3.9+; Extension Pack for Java</td><td><code>samples\java</code></td><td><code>JAVA:21-java21</code></td></tr>
-        </tbody></table></div><p>The folder paths above are relative to <code>docs\workshop</code>. Python 3.13 is intentional: it is within the documented Linux App Service autoinstrumentation range used in Lab 02. Use <code>az webapp list-runtimes --os linux</code> to confirm the exact runtime identifiers before creating the app.</p>
+      <section id="prerequisites" class="section-card reveal"><h2>Prerequisites and Names</h2><ul><li>Use a nonproduction Azure subscription with resource-creation permission and an available Linux F1 quota. Later labs require paid S1 capacity, role-assignment permission, and tenant app-registration permission.</li><li>Install VS Code with <strong>Azure App Service</strong>, PowerShell 7, Azure CLI, and Git. Install only your track's tools below.</li>      <li>Download your track's sample code as a zip from the table below. Each zip contains one folder with the complete source, a <code>README.md</code> with build instructions, and a <code>.gitignore</code>.</li></ul>
+              <div class="table-wrap"><table><thead><tr><th>Track</th><th>Local tools</th><th>Sample code</th><th>Linux runtime</th></tr></thead><tbody>
+                <tr><td>.NET web API</td><td>.NET 10 SDK; C# Dev Kit</td><td><a href="../downloads/workshop-api-dotnet.zip" download><code>workshop-api-dotnet.zip</code></a></td><td><code>DOTNETCORE:10.0</code></td></tr>
+                <tr><td>Python Flask API</td><td>Python 3.13; Python extension</td><td><a href="../downloads/workshop-api-python.zip" download><code>workshop-api-python.zip</code></a></td><td><code>PYTHON:3.13</code></td></tr>
+                <tr><td>Java Spring Boot API</td><td>JDK 21; Maven 3.9+; Extension Pack for Java</td><td><a href="../downloads/workshop-api-java.zip" download><code>workshop-api-java.zip</code></a></td><td><code>JAVA:21-java21</code></td></tr>
+              </tbody></table></div><p>Python 3.13 is intentional: it is within the documented Linux App Service autoinstrumentation range used in Lab 02. Use <code>az webapp list-runtimes --os linux</code> to confirm the exact runtime identifiers before creating the app.</p>
         <div class="table-wrap"><table><thead><tr><th>Resource</th><th>Name</th></tr></thead><tbody><tr><td>Resource group</td><td><code>rg-asw-&lt;suffix&gt;</code></td></tr><tr><td>Linux plan</td><td><code>plan-asw-&lt;suffix&gt;</code></td></tr><tr><td>Web app</td><td><code>app-asw-&lt;suffix&gt;</code></td></tr></tbody></table></div><p>Choose 6&ndash;10 lowercase letters or digits for <code>&lt;suffix&gt;</code>. Use the same suffix, subscription, region, app, and language in every lab. If you complete multiple tracks, use a separate suffix and resource group for each.</p><div class="callout warning"><strong>Important:</strong> Use demonstration data only. Do not commit credentials, tenant or subscription identifiers, publish profiles, local environments, or generated build output.</div>
         <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/quickstart-dotnetcore?pivots=development-environment-vscode" target="_blank" rel="noopener">.NET with VS Code</a>, <a href="https://learn.microsoft.com/azure/app-service/quickstart-python" target="_blank" rel="noopener">Python quickstart</a>, <a href="https://learn.microsoft.com/azure/app-service/quickstart-java" target="_blank" rel="noopener">Java quickstart</a>, and <a href="https://learn.microsoft.com/azure/app-service/monitor-app-service" target="_blank" rel="noopener">autoinstrumentation support</a>.</div>
       </section>
       <section id="build" class="section-card reveal"><h2>Build</h2>
-        <h3>Step 1: Create the Resource Group and Free Linux Plan</h3><ol><li>Open a PowerShell 7 terminal at the repository root.</li><li>Set the values below and sign in to your approved lab subscription.</li><li>Create the resource group before the plan.</li></ol>
+        <h3>Step 1: Create the Resource Group and Free Linux Plan</h3><ol><li>Open a PowerShell 7 terminal. Keep it open for the whole lab so the variables persist.</li><li>Set the values below and sign in to your approved lab subscription.</li><li>Create the resource group before the plan.</li></ol>
         <pre class="code" data-lang="powershell">$ErrorActionPreference = 'Stop'
 $suffix = '&lt;suffix&gt;'
 $location = 'eastus' # Choose an approved region with available F1 and S1 capacity.
 $resourceGroup = "rg-asw-$suffix"
 $planName = "plan-asw-$suffix"
 $appName = "app-asw-$suffix"
-$repoRoot = (Get-Location).Path
 az login
 if ($LASTEXITCODE -ne 0) { throw 'Sign-in failed.' }
 az account set --subscription '&lt;your-lab-subscription&gt;'
@@ -52,32 +51,47 @@ if ($LASTEXITCODE -ne 0) { throw 'Resource group creation failed.' }
 az appservice plan create --resource-group $resourceGroup --name $planName --location $location --is-linux --sku F1 --output none
 if ($LASTEXITCODE -ne 0) { throw 'F1 plan creation failed. Check quota and region; do not silently select a paid SKU.' }</pre>
         <p>Expect an empty Linux F1 plan in your dedicated group. F1 cannot scale out; you can still scale <em>up</em> to a paid tier later. Do not load test F1 or substitute Basic B1 as an equivalent no-scale-out tier: Basic already supports manual scale-out.</p>
-        <h3>Step 2: Prepare Your Track</h3><p>Run only one track's commands. Read the source before running it: each sample has the same route contract and uses no real customer data.</p>
-        <details class="solution" id="dotnet"><summary>.NET: Build and run</summary><p>Source: <a href="../samples/dotnet/Program.cs">Program.cs</a> and <a href="../samples/dotnet/WorkshopApi.csproj">project file</a>.</p><pre class="code" data-lang="powershell">$track = 'dotnet'
+        <h3>Step 2: Download and Build Your Track</h3><ol><li>Download your track's zip from the <a href="#prerequisites">prerequisites table</a> to your <strong>Downloads</strong> folder.</li><li>Expand only that track's section below and run its commands in the same terminal. They extract the zip to <code>%USERPROFILE%\asw-workshop</code>, build the code, and start it locally.</li><li>In a second terminal, test the local app, then stop it with <kbd>Ctrl</kbd>+<kbd>C</kbd>.</li></ol><p>Each sample has the same route contract and uses no real customer data. The <code>README.md</code> in each zip repeats these build steps, including macOS and Linux variants.</p>
+        <details class="solution" id="dotnet"><summary>.NET: Build and run</summary><p>Download: <a href="../downloads/workshop-api-dotnet.zip" download><code>workshop-api-dotnet.zip</code></a> (<code>Program.cs</code>, <code>WorkshopApi.csproj</code>, <code>README.md</code>).</p><span class="code-label">Extract, restore, build, and run</span><pre class="code" data-lang="powershell">$track = 'dotnet'
 $runtime = 'DOTNETCORE:10.0'
-$projectDir = Join-Path $repoRoot 'docs\workshop\samples\dotnet'
+$workRoot = Join-Path $HOME 'asw-workshop'
+Expand-Archive -Path (Join-Path $HOME 'Downloads\workshop-api-dotnet.zip') -DestinationPath $workRoot -Force
+$projectDir = Join-Path $workRoot 'workshop-api-dotnet'
 Set-Location $projectDir
+dotnet --version # Must start with 10.
 dotnet restore
 if ($LASTEXITCODE -ne 0) { throw 'Restore failed.' }
-dotnet run --no-launch-profile --urls http://localhost:5000</pre><p>Stop with <kbd>Ctrl</kbd>+<kbd>C</kbd> after checking <code>http://localhost:5000/health</code>. Publish the framework-dependent app for the Linux runtime:</p><pre class="code" data-lang="powershell">dotnet publish --configuration Release --output .\publish
+dotnet build --configuration Release
+if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
+dotnet run --no-launch-profile --urls http://localhost:5000</pre><p>Expect <code>Build succeeded</code> with 0 errors, then <code>Now listening on: http://localhost:5000</code>. Test from a second terminal, then stop the app:</p><span class="code-label">Second terminal</span><pre class="code" data-lang="powershell">Invoke-RestMethod http://localhost:5000/health
+Measure-Command { Invoke-RestMethod http://localhost:5000/work } | Select-Object TotalSeconds</pre><p>Publish the framework-dependent app for the Linux runtime:</p><span class="code-label">Publish</span><pre class="code" data-lang="powershell">dotnet publish --configuration Release --output .\publish
 if ($LASTEXITCODE -ne 0) { throw 'Publish failed.' }</pre><p>Use the <code>publish</code> folder, not the source folder, as the deployment folder in Step 4.</p></details>
-        <details class="solution" id="python"><summary>Python: Build and run</summary><p>Source: <a href="../samples/python/app.py">app.py</a> and <a href="../samples/python/requirements.txt">requirements.txt</a>.</p><pre class="code" data-lang="powershell">$track = 'python'
+        <details class="solution" id="python"><summary>Python: Build and run</summary><p>Download: <a href="../downloads/workshop-api-python.zip" download><code>workshop-api-python.zip</code></a> (<code>app.py</code>, <code>requirements.txt</code>, <code>README.md</code>). Python has no compile step: building means creating a virtual environment and installing dependencies.</p><span class="code-label">Extract, install, and run</span><pre class="code" data-lang="powershell">$track = 'python'
 $runtime = 'PYTHON:3.13'
-$projectDir = Join-Path $repoRoot 'docs\workshop\samples\python'
+$workRoot = Join-Path $HOME 'asw-workshop'
+Expand-Archive -Path (Join-Path $HOME 'Downloads\workshop-api-python.zip') -DestinationPath $workRoot -Force
+$projectDir = Join-Path $workRoot 'workshop-api-python'
 Set-Location $projectDir
+py -3.13 --version
 py -3.13 -m venv .venv
 if ($LASTEXITCODE -ne 0) { throw 'Virtual environment creation failed.' }
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 if ($LASTEXITCODE -ne 0) { throw 'Dependency installation failed.' }
-.\.venv\Scripts\python.exe -m flask --app app run --port 5000</pre><p>Stop with <kbd>Ctrl</kbd>+<kbd>C</kbd> after checking <code>http://localhost:5000/health</code>. Deploy source with <code>requirements.txt</code> at its root, not your local virtual environment.</p></details>
-        <details class="solution" id="java"><summary>Java: Build and run</summary><p>Source: <a href="../samples/java/pom.xml">pom.xml</a>, <a href="../samples/java/src/main/java/workshop/WorkshopApi.java">WorkshopApi.java</a>, and <a href="../samples/java/src/main/resources/application.properties">application.properties</a>.</p><pre class="code" data-lang="powershell">$track = 'java'
+.\.venv\Scripts\python.exe -m flask --app app run --port 5000</pre><p>Expect <code>Successfully installed</code> for Flask, Gunicorn, and the Azure libraries, then <code>Running on http://127.0.0.1:5000</code>. Test from a second terminal, then stop the app:</p><span class="code-label">Second terminal</span><pre class="code" data-lang="powershell">Invoke-RestMethod http://localhost:5000/health
+Measure-Command { Invoke-RestMethod http://localhost:5000/work } | Select-Object TotalSeconds</pre><p>Deploy the source folder with <code>requirements.txt</code> at its root, not your local virtual environment. App Service installs the dependencies during deployment.</p></details>
+        <details class="solution" id="java"><summary>Java: Build and run</summary><p>Download: <a href="../downloads/workshop-api-java.zip" download><code>workshop-api-java.zip</code></a> (<code>pom.xml</code>, <code>src</code>, <code>README.md</code>).</p><span class="code-label">Extract, build, and run</span><pre class="code" data-lang="powershell">$track = 'java'
 $runtime = 'JAVA:21-java21'
-$projectDir = Join-Path $repoRoot 'docs\workshop\samples\java'
+$workRoot = Join-Path $HOME 'asw-workshop'
+Expand-Archive -Path (Join-Path $HOME 'Downloads\workshop-api-java.zip') -DestinationPath $workRoot -Force
+$projectDir = Join-Path $workRoot 'workshop-api-java'
 Set-Location $projectDir
-java -version
+java -version # Must report 21
+mvn -version
 mvn clean package
 if ($LASTEXITCODE -ne 0) { throw 'Maven build failed. Check JDK 21 and Maven.' }
-java -jar .\target\app.jar --server.port=5000</pre><p>Stop with <kbd>Ctrl</kbd>+<kbd>C</kbd> after checking <code>http://localhost:5000/health</code>. Deploy <code>target\app.jar</code> as a Java SE executable JAR, not a Tomcat WAR.</p></details>
+java -jar .\target\app.jar --server.port=5000</pre><p>Expect <code>BUILD SUCCESS</code> and a new <code>target\app.jar</code>, then <code>Tomcat started on port 5000</code>. Test from a second terminal, then stop the app:</p><span class="code-label">Second terminal</span><pre class="code" data-lang="powershell">Invoke-RestMethod http://localhost:5000/health
+Measure-Command { Invoke-RestMethod http://localhost:5000/work } | Select-Object TotalSeconds</pre><p>Deploy <code>target\app.jar</code> as a Java SE executable JAR, not a Tomcat WAR. Run <code>mvn clean package</code> again after every code change.</p></details>
+        <div class="callout success"><strong>Tip:</strong> <code>/health</code> returns <code>status: ok</code> and <code>/work</code> takes about 2 seconds. If your browser saved the zip somewhere other than <strong>Downloads</strong>, change the <code>-Path</code> value. The <code>-Force</code> switch overwrites an earlier extraction, so keep your later code edits in the extracted folder and do not re-run <code>Expand-Archive</code> after Lab 01.</div>
         <h3>Step 3: Create the Matching Web App</h3><ol><li>Confirm that your track's <code>$runtime</code> is listed by the runtime query.</li><li>Create the app on your existing F1 plan.</li></ol><pre class="code" data-lang="powershell">az webapp list-runtimes --os linux --output table
 if ($LASTEXITCODE -ne 0) { throw 'Runtime lookup failed.' }
 az webapp create --resource-group $resourceGroup --plan $planName --name $appName --runtime $runtime --output none

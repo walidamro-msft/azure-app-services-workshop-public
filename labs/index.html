@@ -34,11 +34,18 @@ flowchart LR
           <p class="diagram-caption">The dashed arrow marks the optional lab. Lab 05 must run before Lab 06 because the load test calls the API anonymously.</p>
           <div class="callout warning"><strong>Important:</strong> Lab 01 starts on the Free F1 tier. Lab 03 changes the plan to Standard S1, which is billed until you scale it down or delete the resource group. Use a nonproduction subscription and complete the cleanup steps.</div></section>
         <section id="tracks" class="section-card reveal"><h2>Choose a Track</h2><p>All three tracks expose the same routes, so every portal step, query, load test, and verification works the same way.</p>
-          <div class="table-wrap"><table><thead><tr><th>Track</th><th>Runtime</th><th>Local tools</th><th>Sample</th></tr></thead><tbody>
-            <tr><td>.NET</td><td><code>DOTNETCORE:10.0</code></td><td>.NET 10 SDK, C# Dev Kit</td><td><a href="../samples/dotnet/Program.cs"><code>samples/dotnet</code></a></td></tr>
-            <tr><td>Python</td><td><code>PYTHON:3.13</code></td><td>Python 3.13, Python extension</td><td><a href="../samples/python/app.py"><code>samples/python</code></a></td></tr>
-            <tr><td>Java</td><td><code>JAVA:21-java21</code></td><td>JDK 21, Maven, Extension Pack for Java</td><td><a href="../samples/java/pom.xml"><code>samples/java</code></a></td></tr>
+          <div class="table-wrap"><table><thead><tr><th>Track</th><th>Runtime</th><th>Local tools</th><th>Sample code</th></tr></thead><tbody>
+            <tr><td>.NET</td><td><code>DOTNETCORE:10.0</code></td><td>.NET 10 SDK, C# Dev Kit</td><td><a href="../downloads/workshop-api-dotnet.zip" download><code>workshop-api-dotnet.zip</code></a></td></tr>
+            <tr><td>Python</td><td><code>PYTHON:3.13</code></td><td>Python 3.13, Python extension</td><td><a href="../downloads/workshop-api-python.zip" download><code>workshop-api-python.zip</code></a></td></tr>
+            <tr><td>Java</td><td><code>JAVA:21-java21</code></td><td>JDK 21, Maven, Extension Pack for Java</td><td><a href="../downloads/workshop-api-java.zip" download><code>workshop-api-java.zip</code></a></td></tr>
           </tbody></table></div>
+          <p>Each zip contains one <code>workshop-api-&lt;track&gt;</code> folder with the complete source, a <code>README.md</code> with build instructions, and a <code>.gitignore</code>. Build and run it locally from that folder:</p>
+          <div class="table-wrap"><table><thead><tr><th>Track</th><th>Build</th><th>Run locally</th><th>Deploy</th></tr></thead><tbody>
+            <tr><td>.NET</td><td><code>dotnet build --configuration Release</code></td><td><code>dotnet run --urls http://localhost:5000</code></td><td><code>dotnet publish -c Release -o .\publish</code>, then deploy <code>publish</code></td></tr>
+            <tr><td>Python</td><td><code>py -3.13 -m venv .venv</code>, then <code>.\.venv\Scripts\python.exe -m pip install -r requirements.txt</code></td><td><code>.\.venv\Scripts\python.exe -m flask --app app run --port 5000</code></td><td>Deploy the source folder; App Service installs <code>requirements.txt</code></td></tr>
+            <tr><td>Java</td><td><code>mvn clean package</code></td><td><code>java -jar .\target\app.jar --server.port=5000</code></td><td>Deploy <code>target\app.jar</code></td></tr>
+          </tbody></table></div>
+          <p><a href="lab01-create-app.html#build">Lab 01 Step 2</a> walks through each command with expected output.</p>
           <div class="table-wrap"><table><thead><tr><th>Route</th><th>Behavior</th><th>Used in</th></tr></thead><tbody>
             <tr><td><code>/health</code></td><td>Returns HTTP 200 with <code>status: ok</code></td><td>Labs 01, 03, 05</td></tr>
             <tr><td><code>/work</code></td><td>Performs about 2 seconds of CPU work</td><td>Labs 01, 02, 05</td></tr>
