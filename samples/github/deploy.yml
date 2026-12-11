@@ -33,7 +33,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         if: env.TRACK == 'dotnet'
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '11.0.x'
       - uses: actions/setup-python@v5
         if: env.TRACK == 'python'
         with:

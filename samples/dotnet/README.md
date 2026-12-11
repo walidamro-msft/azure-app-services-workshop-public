@@ -1,10 +1,10 @@
 # Workshop API: .NET Track
 
-ASP.NET Core minimal API for the Azure App Service workshop labs. It targets .NET 10 and runs on the `DOTNETCORE:10.0` Linux runtime.
+ASP.NET Core minimal API for the Azure App Service workshop labs. It targets .NET 11 and runs on the `dotnet:11` Linux runtime.
 
 ## Prerequisites
 
-- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
+- [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0)
 - VS Code with the **C# Dev Kit** and **Azure App Service** extensions
 
 Check the SDK:
@@ -13,7 +13,7 @@ Check the SDK:
 dotnet --version
 ```
 
-The version must start with `10.`.
+The version must start with `11.`.
 
 ## Build and Run Locally
 
@@ -42,6 +42,10 @@ dotnet publish --configuration Release --output .\publish
 ```
 
 Deploy the `publish` folder, not this source folder. In VS Code, right-click `publish` and choose **Deploy to Web App**.
+
+## Telemetry
+
+App Service's no-code Application Insights agent supports only .NET LTS releases, and .NET 11 is a Standard Term Support (STS) release. The app therefore uses the in-code [Microsoft OpenTelemetry Distro](https://learn.microsoft.com/azure/azure-monitor/app/opentelemetry-enable?tabs=aspnetcore) (`Microsoft.OpenTelemetry`). It sends telemetry only when the `APPLICATIONINSIGHTS_CONNECTION_STRING` app setting exists, which you add in Lab 02. Do not also enable the App Service agent.
 
 ## Routes
 

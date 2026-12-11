@@ -27,7 +27,7 @@ flowchart LR
       </pre></div><p class="diagram-caption">Blue shows the Linux hosting resources; gray groups them; dashed nodes are your workstation and client.</p></section>
       <section id="prerequisites" class="section-card reveal"><h2>Prerequisites and Names</h2><ul><li>Use a nonproduction Azure subscription with resource-creation permission and an available Linux F1 quota. Later labs require paid S1 capacity, role-assignment permission, and tenant app-registration permission.</li><li>Install VS Code with <strong>Azure App Service</strong>, PowerShell 7, Azure CLI, and Git. Install only your track's tools below.</li>      <li>Download your track's sample code as a zip from the table below. Each zip contains one folder with the complete source, a <code>README.md</code> with build instructions, and a <code>.gitignore</code>.</li></ul>
               <div class="table-wrap"><table><thead><tr><th>Track</th><th>Local tools</th><th>Sample code</th><th>Linux runtime</th></tr></thead><tbody>
-                <tr><td>.NET web API</td><td>.NET 10 SDK; C# Dev Kit</td><td><a href="../downloads/workshop-api-dotnet.zip" download><code>workshop-api-dotnet.zip</code></a></td><td><code>DOTNETCORE:10.0</code></td></tr>
+                <tr><td>.NET web API</td><td>.NET 11 SDK; C# Dev Kit</td><td><a href="../downloads/workshop-api-dotnet.zip" download><code>workshop-api-dotnet.zip</code></a></td><td><code>dotnet:11</code></td></tr>
                 <tr><td>Python Flask API</td><td>Python 3.13; Python extension</td><td><a href="../downloads/workshop-api-python.zip" download><code>workshop-api-python.zip</code></a></td><td><code>PYTHON:3.13</code></td></tr>
                 <tr><td>Java Spring Boot API</td><td>JDK 21; Maven 3.9+; Extension Pack for Java</td><td><a href="../downloads/workshop-api-java.zip" download><code>workshop-api-java.zip</code></a></td><td><code>JAVA:21-java21</code></td></tr>
               </tbody></table></div><p>Python 3.13 is intentional: it is within the documented Linux App Service autoinstrumentation range used in Lab 02. Use <code>az webapp list-runtimes --os linux</code> to confirm the exact runtime identifiers before creating the app.</p>
@@ -53,12 +53,12 @@ if ($LASTEXITCODE -ne 0) { throw 'F1 plan creation failed. Check quota and regio
         <p>Expect an empty Linux F1 plan in your dedicated group. F1 cannot scale out; you can still scale <em>up</em> to a paid tier later. Do not load test F1 or substitute Basic B1 as an equivalent no-scale-out tier: Basic already supports manual scale-out.</p>
         <h3>Step 2: Download and Build Your Track</h3><ol><li>Download your track's zip from the <a href="#prerequisites">prerequisites table</a> to your <strong>Downloads</strong> folder.</li><li>Expand only that track's section below and run its commands in the same terminal. They extract the zip to <code>%USERPROFILE%\asw-workshop</code>, build the code, and start it locally.</li><li>In a second terminal, test the local app, then stop it with <kbd>Ctrl</kbd>+<kbd>C</kbd>.</li></ol><p>Each sample has the same route contract and uses no real customer data. The <code>README.md</code> in each zip repeats these build steps, including macOS and Linux variants.</p>
         <details class="solution" id="dotnet"><summary>.NET: Build and run</summary><p>Download: <a href="../downloads/workshop-api-dotnet.zip" download><code>workshop-api-dotnet.zip</code></a> (<code>Program.cs</code>, <code>WorkshopApi.csproj</code>, <code>README.md</code>).</p><span class="code-label">Extract, restore, build, and run</span><pre class="code" data-lang="powershell">$track = 'dotnet'
-$runtime = 'DOTNETCORE:10.0'
+$runtime = 'dotnet:11'
 $workRoot = Join-Path $HOME 'asw-workshop'
 Expand-Archive -Path (Join-Path $HOME 'Downloads\workshop-api-dotnet.zip') -DestinationPath $workRoot -Force
 $projectDir = Join-Path $workRoot 'workshop-api-dotnet'
 Set-Location $projectDir
-dotnet --version # Must start with 10.
+dotnet --version # Must start with 11.
 dotnet restore
 if ($LASTEXITCODE -ne 0) { throw 'Restore failed.' }
 dotnet build --configuration Release

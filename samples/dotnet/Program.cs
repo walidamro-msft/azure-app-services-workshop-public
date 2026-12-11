@@ -1,9 +1,16 @@
 using System.Diagnostics;
 using Azure.Identity;
 using Azure.Storage.Blobs;
+using Microsoft.OpenTelemetry;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSingleton(_ => new DefaultAzureCredential());
+// App Service's no-code agent supports only .NET LTS releases, so .NET 11 sends telemetry from code.
+// Telemetry stays off until Lab 02 sets APPLICATIONINSIGHTS_CONNECTION_STRING.
+if (!string.IsNullOrWhiteSpace(builder.Configuration["APPLICATIONINSIGHTS_CONNECTION_STRING"]))
+{
+    builder.UseMicrosoftOpenTelemetry(options => options.Exporters = ExportTarget.AzureMonitor);
+}
 var app = builder.Build();
 
 app.UseExceptionHandler(errorApp => errorApp.Run(async context =>
