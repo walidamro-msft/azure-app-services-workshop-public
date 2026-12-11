@@ -898,6 +898,57 @@ details.solution > *:not(summary) { margin-left: 14px; margin-right: 14px; }
 details.solution[open] > summary { border-bottom: 1px solid var(--border); }
 details.solution[open] { padding-bottom: 14px; }
 
+/* Language track tabs (lab pages). site.js injects .track-tabs and sets html[data-track].
+   Content marked data-track="<id>" shows only for the selected track; .NET is the default. */
+html:not([data-track]) [data-track]:not([data-track~="dotnet"]),
+html[data-track="dotnet"] [data-track]:not([data-track~="dotnet"]),
+html[data-track="python"] [data-track]:not([data-track~="python"]),
+html[data-track="java"] [data-track]:not([data-track~="java"]),
+html[data-track="node"] [data-track]:not([data-track~="node"]) { display: none !important; }
+
+.track-tabs {
+  position: sticky;
+  top: calc(var(--nav-height) + 8px);
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 18px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  box-shadow: var(--shadow);
+}
+.track-tabs-label { margin-right: 6px; font-size: 0.85rem; font-weight: 600; color: var(--text-secondary); }
+.track-tabs button {
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.track-tabs button:hover { border-color: var(--brand); color: var(--brand); }
+.track-tabs button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.track-tabs button.is-active,
+.track-tabs button[aria-pressed="true"] { background: var(--brand-soft); border-color: var(--brand); color: var(--brand); font-weight: 700; }
+
+.track-panel {
+  margin-top: 14px;
+  padding: 4px 14px 14px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--brand);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+.track-panel > h4 { margin: 10px 0 6px; color: var(--brand); }
+@media (prefers-reduced-motion: reduce) { .track-tabs button { transition: none; } }
+
 /* Section reveal */
 .reveal { opacity: 0; transform: translateY(10px); animation: revealIn 0.6s ease forwards; }
 .reveal:nth-of-type(1) { animation-delay: 0.04s; }

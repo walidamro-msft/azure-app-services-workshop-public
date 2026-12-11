@@ -61,6 +61,16 @@ const LABS = [
 // Shared with the inline pre-paint script in every page <head>; keep both in sync.
 const STORAGE_KEY = "workshop-theme";
 
+// Language tracks for lab pages. Mark track-specific content with data-track="<id>" (space-separated
+// for content shared by several tracks). The first track is the default.
+const TRACKS = [
+  { id: "dotnet", label: ".NET" },
+  { id: "python", label: "Python" },
+  { id: "java", label: "Java" },
+  { id: "node", label: "Node.js" }
+];
+const TRACK_STORAGE_KEY = "workshop-track";
+
 const MOON_SUN = `
   <span class="theme-icon theme-icon-moon" aria-hidden="true">
     <svg viewBox="0 0 24 24" role="img"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 1 0 10.5 10.5z"></path><path d="M16.5 5.2v2.1"></path><path d="M15.45 6.25h2.1"></path></svg>
@@ -213,6 +223,48 @@ function wireToggle() {
 }
 
 /* ------------------------------ Page enhancers ------------------------------ */
+
+function getSelectedTrack() {
+  let saved = null;
+  try { saved = localStorage.getItem(TRACK_STORAGE_KEY); } catch { /* storage unavailable */ }
+  return TRACKS.some((track) => track.id === saved) ? saved : TRACKS[0].id;
+}
+
+function applyTrack(trackId, persist) {
+  document.documentElement.setAttribute("data-track", trackId);
+  document.querySelectorAll(".track-tabs button[data-track-id]").forEach((button) => {
+    const selected = button.getAttribute("data-track-id") === trackId;
+    button.setAttribute("aria-pressed", String(selected));
+    button.classList.toggle("is-active", selected);
+  });
+  if (persist) {
+    try { localStorage.setItem(TRACK_STORAGE_KEY, trackId); } catch { /* storage unavailable */ }
+  }
+}
+
+// Adds a language switcher to pages that contain track-specific content.
+function initTrackTabs() {
+  const main = document.querySelector("main.content");
+  if (!main || !main.querySelector("[data-track]")) return;
+
+  const bar = document.createElement("div");
+  bar.className = "track-tabs";
+  bar.setAttribute("role", "group");
+  bar.setAttribute("aria-label", "Language track");
+  bar.innerHTML = `<span class="track-tabs-label">Your track</span>${TRACKS.map((track) =>
+    `<button type="button" data-track-id="${escapeHtml(track.id)}" aria-pressed="false">${escapeHtml(track.label)}</button>`).join("")}`;
+  bar.addEventListener("click", (event) => {
+    const button = event.target.closest("button[data-track-id]");
+    if (!button) return;
+    applyTrack(button.getAttribute("data-track-id"), true);
+  });
+  main.insertBefore(bar, main.firstChild);
+  applyTrack(getSelectedTrack(), false);
+
+  window.addEventListener("storage", (event) => {
+    if (event.key === TRACK_STORAGE_KEY) applyTrack(getSelectedTrack(), false);
+  });
+}
 
 function enhanceTocWithPageTitle() {
   const toc = document.querySelector(".toc");
@@ -490,6 +542,7 @@ function initMermaid() {
 function boot() {
   buildNav();
   buildFooter();
+  initTrackTabs();
   initMermaid();
   wireToggle();
   enhanceTocWithPageTitle();

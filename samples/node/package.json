@@ -1,0 +1,18 @@
+{
+  "name": "workshop-api-node",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Node.js Express API for the Azure App Service workshop labs.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@azure/identity": "^4.6.0",
+    "@azure/storage-blob": "^12.27.0",
+    "express": "^5.1.0"
+  }
+}

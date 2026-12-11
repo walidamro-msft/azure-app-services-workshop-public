@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Hands-on Labs &middot; Azure App Service Workshop</title>
-  <meta name="description" content="Build one Linux API in .NET, Python, or Java through cumulative labs covering deployment, Application Insights, scaling, managed identity, load testing, Entra ID, and GitHub Actions." />
+  <meta name="description" content="Build one Linux API in .NET, Python, Java, or Node.js through cumulative labs covering deployment, Application Insights, scaling, managed identity, load testing, Entra ID, and GitHub Actions." />
   <script>(function(){var t=localStorage.getItem("workshop-theme");document.documentElement.setAttribute("data-theme",(t==="light"||t==="dark")?t:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));})();</script>
   <link rel="icon" type="image/svg+xml" href="../images/azure/10035-icon-service-App-Services.svg" />
   <link rel="stylesheet" href="../assets/site.css" />
@@ -12,7 +12,7 @@
 <body data-root=".." data-active="labs">
   <div class="page">
     <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../index.html">Home</a><span class="sep">/</span><span>Labs</span></nav>
-    <header class="hero"><h1>Hands-on Labs</h1><p class="subtitle">Choose a .NET, Python, or Java track and grow one Linux API from a Free plan to a monitored, autoscaled, and protected app.</p><div class="badge-row"><span class="badge">6 core labs + 1 optional</span><span class="badge">.NET / Python / Java</span><span class="badge">VS Code + Portal + CLI</span><span class="badge">~260 min core</span></div></header>
+    <header class="hero"><h1>Hands-on Labs</h1><p class="subtitle">Choose a .NET, Python, Java, or Node.js track and grow one Linux API from a Free plan to a monitored, autoscaled, and protected app.</p><div class="badge-row"><span class="badge">6 core labs + 1 optional</span><span class="badge">.NET / Python / Java / Node.js</span><span class="badge">VS Code + Portal + CLI</span><span class="badge">~260 min core</span></div></header>
     <div class="layout">
       <main class="content">
         <section id="path" class="section-card reveal"><h2>Follow the Path</h2><p>Complete the labs in order and stay in one language track. Every lab reuses the resource group, Linux plan, and web app from the previous lab, so skipping a lab leaves later steps without the resources they expect.</p>
@@ -33,17 +33,19 @@ flowchart LR
           </pre></div>
           <p class="diagram-caption">The dashed arrow marks the optional lab. Lab 05 must run before Lab 06 because the load test calls the API anonymously.</p>
           <div class="callout warning"><strong>Important:</strong> Lab 01 starts on the Free F1 tier. Lab 03 changes the plan to Standard S1, which is billed until you scale it down or delete the resource group. Use a nonproduction subscription and complete the cleanup steps.</div></section>
-        <section id="tracks" class="section-card reveal"><h2>Choose a Track</h2><p>All three tracks expose the same routes, so every portal step, query, load test, and verification works the same way.</p>
+        <section id="tracks" class="section-card reveal"><h2>Choose a Track</h2><p>All four tracks expose the same routes, so every portal step, query, load test, and verification works the same way. Inside each lab, select your language in the <strong>Your track</strong> tabs; the choice is remembered across labs and defaults to .NET.</p>
           <div class="table-wrap"><table><thead><tr><th>Track</th><th>Runtime</th><th>Local tools</th><th>Sample code</th></tr></thead><tbody>
             <tr><td>.NET</td><td><code>dotnet:11</code></td><td>.NET 11 SDK, C# Dev Kit</td><td><a href="../downloads/workshop-api-dotnet.zip" download><code>workshop-api-dotnet.zip</code></a></td></tr>
             <tr><td>Python</td><td><code>PYTHON:3.13</code></td><td>Python 3.13, Python extension</td><td><a href="../downloads/workshop-api-python.zip" download><code>workshop-api-python.zip</code></a></td></tr>
             <tr><td>Java</td><td><code>JAVA:21-java21</code></td><td>JDK 21, Maven, Extension Pack for Java</td><td><a href="../downloads/workshop-api-java.zip" download><code>workshop-api-java.zip</code></a></td></tr>
+            <tr><td>Node.js</td><td><code>NODE:24-lts</code></td><td>Node.js 24 LTS with npm</td><td><a href="../downloads/workshop-api-node.zip" download><code>workshop-api-node.zip</code></a></td></tr>
           </tbody></table></div>
           <p>Each zip contains one <code>workshop-api-&lt;track&gt;</code> folder with the complete source, a <code>README.md</code> with build instructions, and a <code>.gitignore</code>. Build and run it locally from that folder:</p>
           <div class="table-wrap"><table><thead><tr><th>Track</th><th>Build</th><th>Run locally</th><th>Deploy</th></tr></thead><tbody>
             <tr><td>.NET</td><td><code>dotnet build --configuration Release</code></td><td><code>dotnet run --urls http://localhost:5000</code></td><td><code>dotnet publish -c Release -o .\publish</code>, then deploy <code>publish</code></td></tr>
             <tr><td>Python</td><td><code>py -3.13 -m venv .venv</code>, then <code>.\.venv\Scripts\python.exe -m pip install -r requirements.txt</code></td><td><code>.\.venv\Scripts\python.exe -m flask --app app run --port 5000</code></td><td>Deploy the source folder; App Service installs <code>requirements.txt</code></td></tr>
             <tr><td>Java</td><td><code>mvn clean package</code></td><td><code>java -jar .\target\app.jar --server.port=5000</code></td><td>Deploy <code>target\app.jar</code></td></tr>
+            <tr><td>Node.js</td><td><code>npm install</code></td><td><code>npm start</code></td><td>Deploy the source folder without <code>node_modules</code>; App Service runs <code>npm install</code></td></tr>
           </tbody></table></div>
           <p><a href="lab01-create-app.html#build">Lab 01 Step 2</a> walks through each command with expected output.</p>
           <div class="table-wrap"><table><thead><tr><th>Route</th><th>Behavior</th><th>Used in</th></tr></thead><tbody>
@@ -55,7 +57,7 @@ flowchart LR
           </tbody></table></div></section>
         <section id="catalog" class="section-card reveal"><h2>Lab Catalog</h2><div class="cheat">
           <div class="cheat-item tone-green"><h3><a href="lab01-create-app.html">Lab 01: Deploy Your Linux API</a></h3><p>Create the resource group and a Linux Free F1 plan, then deploy the API manually from VS Code.</p><p><strong>Tools:</strong> VS Code and CLI &middot; <strong>Time:</strong> ~45 min</p></div>
-          <div class="cheat-item tone-purple"><h3><a href="lab02-deploy-configure.html">Lab 02: Application Insights</a></h3><p>Connect telemetry (agent for Java/Python, OpenTelemetry for .NET) and trace the failing endpoint with KQL.</p><p><strong>Tools:</strong> Portal and PowerShell &middot; <strong>Time:</strong> ~30 min</p></div>
+          <div class="cheat-item tone-purple"><h3><a href="lab02-deploy-configure.html">Lab 02: Application Insights</a></h3><p>Connect telemetry (agent for Java, Python, and Node.js; OpenTelemetry for .NET) and trace the failing endpoint with KQL.</p><p><strong>Tools:</strong> Portal and PowerShell &middot; <strong>Time:</strong> ~30 min</p></div>
           <div class="cheat-item tone-orange"><h3><a href="lab03-release-observe.html">Lab 03: Scale and Release</a></h3><p>Scale up from F1 to S1, scale out manually, and swap a staging slot.</p><p><strong>Tools:</strong> Portal, VS Code, and CLI &middot; <strong>Time:</strong> ~40 min</p></div>
           <div class="cheat-item tone-blue"><h3><a href="lab04-managed-identity.html">Lab 04: Managed Identity, Blob, and Key Vault</a></h3><p>Grant the app's service principal least-privilege RBAC roles on Blob Storage and Key Vault.</p><p><strong>Tools:</strong> Portal and CLI &middot; <strong>Time:</strong> ~45 min</p></div>
           <div class="cheat-item tone-orange"><h3><a href="lab05-load-testing.html">Lab 05: Load Test Autoscale</a></h3><p>Drive the two-second endpoint with Azure Load Testing and watch autoscale go out and back in.</p><p><strong>Tools:</strong> Portal &middot; <strong>Time:</strong> ~60 min including waits</p></div>
