@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Choose an API Host &middot; Azure App Service Workshop</title>
+  <meta name="description" content="Choose an Azure host for a new or existing API. Compare App Service, Managed Instance, and modernization options by dependency, cost, and recovery needs." />
+  <script>(function(){var t=localStorage.getItem("workshop-theme");document.documentElement.setAttribute("data-theme",(t==="light"||t==="dark")?t:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));})();</script>
+  <link rel="icon" type="image/svg+xml" href="../images/azure/10035-icon-service-App-Services.svg" />
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body data-root=".." data-active="api-hosting">
+  <div class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../index.html">Home</a><span class="sep">/</span><span>Topics</span><span class="sep">/</span><a href="architecture-migration.html">Architecture and Migration</a><span class="sep">/</span><span>Choose an API Host</span></nav>
+    <header class="hero">
+      <h1>Choose an API Host</h1>
+      <p class="subtitle">Decide how much of an existing API to change or where to start a new one. Check dependencies, scaling, cost, and recovery before you commit to a host.</p>
+      <div class="badge-row"><span class="badge">Optional deep dive</span><span class="badge">L300</span><span class="badge">~12 min</span></div>
+      <nav class="cta-row" aria-label="Choose your starting point">
+        <a class="btn btn-ghost" href="#existing-api">I have an existing API &darr;</a>
+        <a class="btn btn-ghost" href="#new-api">I'm building a new API &darr;</a>
+      </nav>
+    </header>
+    <div class="layout">
+      <main class="content">
+        <section id="existing-api" class="section-card reveal">
+          <h2>Existing API: Move to App Service or Modernize First?</h2>
+          <p>Before rewriting an API, check whether App Service can run it as it is. <a href="architecture-migration.html#assessment">Inventory the current deployment</a> and identify what the server provides beyond the web runtime. Record peak traffic, response times, errors, and monthly cost so you can compare the result.</p>
+          <div class="cheat">
+            <div class="cheat-item tone-green"><h3>Lift and improve with Managed Instance</h3><p>If your Windows API needs COM registration, registry settings, or an MSI installer, start with <a href="hosting-isolation.html#managed-instance">Managed Instance on App Service</a>. Reproduce the setup with startup scripts while Azure manages OS patching. Modernize the code later.</p></div>
+            <div class="cheat-item tone-blue"><h3>Replatform on App Service</h3><p>If your <a href="#dependencies">dependencies fit</a> a built-in Windows or Linux stack, deploy the existing API as code. Use a custom web container if you can package the missing libraries without changing the host OS.</p></div>
+            <div class="cheat-item tone-green"><h3>Modernize incrementally</h3><p>Refactor to replace an unsupported library. If you want to switch to an <strong>event-driven architecture</strong>, start with <a href="#functions">Azure Functions</a> for the event handlers. You can keep the HTTP API on App Service.</p></div>
+          </div>
+          <div class="callout"><strong>Example: order confirmations.</strong> Keep checkout on App Service. Subscribe a function app to <code>OrderPlaced</code> events through Azure Event Grid so the caller doesn't wait for email delivery. Use the order ID to prevent duplicate confirmations on retries. If the function must be private, <a href="#constraints">check how events reach it</a> before choosing a trigger.</div>
+          <div class="callout warning"><strong>Last resort: lift and shift to a VM.</strong> Consider Azure Virtual Machines only if you need full control of the guest OS and can't isolate or replace the dependency. You take responsibility for configuring and patching that OS.</div>
+          <p><strong>Before cutover:</strong> Test a representative route that uses the hardest dependency. Compare authentication, response bodies, status codes, and latency with the current API under load. Move one route at a time if you need a gradual rollout and a way back.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/overview-managed-instance" target="_blank" rel="noopener">Managed Instance capabilities and limits</a>, <a href="https://learn.microsoft.com/azure/cloud-adoption-framework/migration/rationalization-strategies" target="_blank" rel="noopener">Migration strategies</a>, <a href="https://learn.microsoft.com/azure/architecture/patterns/strangler-fig" target="_blank" rel="noopener">Incremental migration</a>, <a href="https://learn.microsoft.com/azure/architecture/guide/architecture-styles/event-driven" target="_blank" rel="noopener">Event-driven architecture</a>, <a href="https://learn.microsoft.com/azure/well-architected/performance-efficiency/performance-test" target="_blank" rel="noopener">Performance testing</a>, <a href="https://learn.microsoft.com/azure/virtual-machines/overview" target="_blank" rel="noopener">VM responsibilities</a></div>
+        </section>
+
+        <section id="dependencies" class="section-card reveal">
+          <h2>Does Your API Actually Require Windows?</h2>
+          <p>Running on Windows today doesn't prove that you need Windows. Check the <a href="hosting-isolation.html#operating-systems">runtime</a>, native libraries, installers, authentication, and file access used by each route. A cross-platform framework can still call a Windows-only component.</p>
+          <div class="table-wrap" role="region" aria-label="Operating system and dependency decisions" tabindex="0"><table>
+            <thead><tr><th scope="col">What you find</th><th scope="col">Where to start</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Runs on Windows and Linux</th><td>For a web API such as ASP.NET Core, test both supported App Service stacks. If both pass, compare <a href="app-service-plans.html#cost">regional prices</a>, spare plan capacity, and the OS your team operates. Keep Windows if switching adds risk without a measurable benefit.</td></tr>
+              <tr><th scope="row">Requires Windows</th><td>Try App Service on Windows for a supported ASP.NET API on .NET Framework. For a Windows function app, compare Dedicated and Elastic Premium for code deployments. Flex Consumption and Azure Container Apps require Linux.</td></tr>
+              <tr><th scope="row">Needs a library missing from the built-in stack</th><td>If you can package it, test a <a href="deployment-releases.html#containers">custom Windows or Linux web container</a> on App Service. For Windows containers that require Kubernetes, evaluate AKS Standard with a Windows node pool, not AKS Automatic.</td></tr>
+              <tr><th scope="row">Needs machine-wide Windows setup</th><td>Check <a href="hosting-isolation.html#managed-instance">Managed Instance</a> plan and region support. Test the install script on a fresh worker. Managed Instance supports Windows web apps, not containers or function apps, and doesn't support domain join, NTLM, or Kerberos.</td></tr>
+              <tr><th scope="row">Calls an on-premises service</th><td>If the dependency can stay remote, test <a href="networking-security.html#directions">virtual network integration</a> or <a href="hybrid-connections.html">Hybrid Connections</a> for a single TCP host and port. Verify authentication and latency before moving the API.</td></tr>
+            </tbody>
+          </table></div>
+          <div class="callout"><strong>Example: a Windows reporting engine.</strong> If the engine only needs an MSI installation and registry settings, test it with your API on Managed Instance. If it also requires domain join, see whether the API can call it privately on its existing server. That lets you move the API to App Service without moving the engine. A custom container doesn't give you control of the host OS.</div>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/configure-language-dotnet-framework" target="_blank" rel="noopener">ASP.NET Framework</a>, <a href="https://learn.microsoft.com/azure/app-service/configure-language-dotnetcore" target="_blank" rel="noopener">ASP.NET Core</a>, <a href="https://learn.microsoft.com/azure/app-service/operating-system-functionality" target="_blank" rel="noopener">OS access</a>, <a href="https://learn.microsoft.com/azure/app-service/overview-managed-instance" target="_blank" rel="noopener">Managed Instance</a>, <a href="https://learn.microsoft.com/azure/architecture/guide/container-service-general-considerations" target="_blank" rel="noopener">Container OS support</a>, <a href="https://learn.microsoft.com/azure/azure-functions/functions-scale" target="_blank" rel="noopener">Functions OS support</a>, <a href="https://learn.microsoft.com/azure/app-service/app-service-hybrid-connections" target="_blank" rel="noopener">Hybrid Connections</a></div>
+        </section>
+
+        <section id="new-api" class="section-card reveal">
+          <h2>New API: What Do Clients Need?</h2>
+          <p>Define one representative request before picking a framework. Decide what the caller must get immediately, how traffic varies, and how long the first request after an idle period can take. Check any mandatory <a href="#dependencies">OS or vendor dependencies</a> before choosing a runtime.</p>
+          <ul>
+            <li><strong>Order lookup:</strong> If <code>GET /orders/{id}</code> needs a fast, synchronous response and shares middleware with many routes, start with an App Service web app on a supported stack.</li>
+            <li><strong>Occasional webhook:</strong> If <code>POST /notifications</code> arrives in bursts and your handler runs on Linux, try an HTTP-triggered function on Flex Consumption. If the caller can't tolerate startup delay, compare always-ready capacity with a warm web app.</li>
+            <li><strong>Containerized API:</strong> If you need independent revisions and traffic splitting for a Linux image, start with Container Apps. Choose AKS instead when you need direct Kubernetes control, such as a custom ingress controller.</li>
+          </ul>
+          <p>Prototype the busiest route and test both idle startup and a traffic spike. Can a different instance handle the next request? Move session and job state out of local memory before relying on scale-out or <a href="#multi-region">regional failover</a>.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/architecture/best-practices/api-design" target="_blank" rel="noopener">Web API design</a>, <a href="https://learn.microsoft.com/azure/azure-functions/flex-consumption-plan" target="_blank" rel="noopener">Flex Consumption</a>, <a href="https://learn.microsoft.com/azure/architecture/guide/choose-azure-container-service" target="_blank" rel="noopener">Choose a container service</a>, <a href="https://learn.microsoft.com/azure/well-architected/performance-efficiency/performance-test" target="_blank" rel="noopener">Performance targets</a></div>
+        </section>
+
+        <section id="constraints" class="section-card reveal">
+          <h2>Which Requirements Rule Out a Host?</h2>
+          <p>Check the full path from caller to API to dependency. A host can run your code and still fail to meet the client's requirements.</p>
+          <div class="table-wrap" role="region" aria-label="Requirements that change the hosting choice" tabindex="0"><table>
+            <thead><tr><th scope="col">Requirement</th><th scope="col">How it changes your choice</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Private access only</th><td>Consider an App Service web app on an eligible tier or Functions on Flex Consumption, Elastic Premium, or Dedicated. Use a private endpoint for callers, disable public access, and check private DNS. <a href="networking-security.html#directions">Virtual network integration</a> handles outbound access to dependencies, not inbound access to the API.</td></tr>
+              <tr><th scope="row">Private event delivery</th><td>Event Grid can't push to a function through a private endpoint. If public access is prohibited, consider a consumer that pulls events from an Event Grid namespace over Private Link instead of using an Event Grid trigger.</td></tr>
+              <tr><th scope="row">gRPC, WebSockets, or TCP</th><td>For gRPC, compare App Service on Linux with Container Apps. App Service HTTP/2 doesn't support client certificates, so rule out direct gRPC there if you require mutual TLS. Both platforms support <a href="app-service-features.html#websockets">WebSockets</a>. For raw TCP ingress, consider Container Apps or AKS.</td></tr>
+              <tr><th scope="row">A slow database or partner API</th><td>More instances can make overload worse. Limit concurrency and scale-out together. If the caller can wait for a result, queue the work and process it at the rate the dependency can sustain.</td></tr>
+            </tbody>
+          </table></div>
+          <div class="callout"><strong>Do you need an API gateway?</strong> If partners need separate quotas, rate limits, or token validation, evaluate Azure API Management in front of your host. The gateway enforces policies and routes calls. Your application code still runs on the backend you choose.</div>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/overview-private-endpoint" target="_blank" rel="noopener">App Service private endpoints</a>, <a href="https://learn.microsoft.com/azure/azure-functions/functions-networking-options" target="_blank" rel="noopener">Functions networking</a>, <a href="https://learn.microsoft.com/azure/event-grid/consume-private-endpoints" target="_blank" rel="noopener">Private event delivery</a>, <a href="https://learn.microsoft.com/azure/app-service/configure-grpc" target="_blank" rel="noopener">App Service gRPC limits</a>, <a href="https://learn.microsoft.com/azure/container-apps/ingress-overview" target="_blank" rel="noopener">Container Apps ingress</a>, <a href="https://learn.microsoft.com/azure/azure-functions/functions-concurrency" target="_blank" rel="noopener">Concurrency</a>, <a href="https://learn.microsoft.com/azure/api-management/api-management-key-concepts" target="_blank" rel="noopener">API Management</a></div>
+        </section>
+
+        <section id="decision" class="section-card reveal">
+          <h2>Which Service Fits Your API?</h2>
+          <p>Use the tree to shortlist a host after checking <a href="#constraints">client and network requirements</a>. Both App Service and Functions can serve REST endpoints. For events, choose Functions for its triggers and bindings, or keep an existing container worker on Container Apps if it already reads messages itself.</p>
+          <div class="diagram-wrap diagram-scroll diagram-scroll-compact" role="region" aria-label="API hosting decision tree; scroll horizontally if needed" tabindex="0"><pre class="mermaid">
+flowchart TD
+    accTitle: Choose a service for one API component
+    accDescr: Use AKS for direct Kubernetes API access. Otherwise choose Functions for event-driven handlers using triggers and bindings, Container Apps for Linux container revisions or scale to zero, and App Service for a web API.
+    K{"Need the<br/>Kubernetes API?"} -->|Yes| AKS[AKS]
+    K -->|No| T{"Event-driven with<br/>built-in triggers?"}
+    T -->|Yes| FN[Azure Functions]
+    T -->|No| C{"Linux container<br/>scaling or revisions?"}
+    C -->|Yes| ACA[Azure Container Apps]
+    C -->|No| WEB[Azure App Service]
+    class K,T,C neutral
+    class AKS,FN,ACA,WEB azure
+          </pre></div>
+          <p class="diagram-caption">Follow the tree once per component. For a Linux container that scales on queue depth or scales to zero between requests, follow the Container Apps branch.</p>
+          <div class="table-wrap" role="region" aria-label="Service and hosting choices" tabindex="0"><table>
+            <thead><tr><th scope="col">Service</th><th scope="col">How to choose the hosting model</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Azure App Service</th><td>For a Windows web app that needs OS customization, check <a href="hosting-isolation.html#managed-instance">Managed Instance</a> first. For a built-in stack or web container, consider Standard for metric or schedule-based autoscale, or a supported Premium plan for <a href="#zone-redundancy">zone redundancy</a>.</td></tr>
+              <tr><th scope="row">Azure Functions</th><td>Group handlers in a function app. Each function has one trigger and can use bindings to read or write data. <a href="#functions">Choose its host</a> separately from the trigger.</td></tr>
+              <tr><th scope="row">Azure Container Apps</th><td>Package your API as a container to split traffic across revisions or scale on HTTP requests without managing Kubernetes. Start with Consumption for bursts; compare Dedicated workload profiles for sustained demand.</td></tr>
+              <tr><th scope="row">Azure Kubernetes Service (AKS)</th><td>Choose AKS when you need the Kubernetes API and have a team to operate the workloads, networking, and rollout policies. Start with AKS Automatic for managed Linux node provisioning, or use AKS Standard for Windows containers or direct node pool management.</td></tr>
+            </tbody>
+          </table></div>
+          <div class="takeaway"><h3>Example: a ten-minute export</h3><p>An HTTP-triggered function has <a href="https://learn.microsoft.com/azure/azure-functions/functions-scale#timeout" target="_blank" rel="noopener">at most 230 seconds to respond</a>, even if the function can run longer. A client or gateway might time out sooner. Queue the validated request and return <code>202 Accepted</code> with a status URL from <code>POST /exports</code>. Use a queue-triggered function to generate the file, or a <a href="https://learn.microsoft.com/azure/container-apps/jobs" target="_blank" rel="noopener">Container Apps job</a> if you already have a container that processes one export and exits.</p></div>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/architecture/guide/technology-choices/compute-decision-tree" target="_blank" rel="noopener">Choose Azure compute</a>, <a href="https://learn.microsoft.com/azure/azure-functions/functions-triggers-bindings" target="_blank" rel="noopener">Triggers and bindings</a>, <a href="https://learn.microsoft.com/azure/container-apps/overview" target="_blank" rel="noopener">Container Apps</a>, <a href="https://learn.microsoft.com/azure/aks/intro-aks-automatic" target="_blank" rel="noopener">AKS Automatic and Standard</a>, <a href="https://learn.microsoft.com/azure/architecture/patterns/asynchronous-request-reply" target="_blank" rel="noopener">Asynchronous request-reply</a></div>
+        </section>
+
+        <section id="functions" class="section-card reveal">
+          <h2>Choose a Functions Host</h2>
+          <p>Check that the plan supports your <a href="https://learn.microsoft.com/azure/azure-functions/supported-languages" target="_blank" rel="noopener">language and runtime version</a>. You deploy all functions in a <strong>function app</strong> together. Use separate apps when teams need independent releases or different permissions.</p>
+          <div class="diagram-wrap diagram-scroll diagram-scroll-compact" role="region" aria-label="Function app hosting decision tree; scroll horizontally if needed" tabindex="0"><pre class="mermaid">
+flowchart TD
+    accTitle: Choose a host for a new function app
+    accDescr: Choose Container Apps for Linux container revisions, Dedicated for plan-based scaling, Elastic Premium for Windows, prewarmed scale-out or staging slots with dynamic scaling, and Flex Consumption for other new Linux apps.
+    R{"Need Linux<br/>container revisions?"} -->|Yes| ACA[Container Apps]
+    R -->|No| S{"Prefer plan-based<br/>scaling?"}
+    S -->|Yes| D[Dedicated App Service plan]
+    S -->|No| W{"Windows, slots,<br/>or prewarming?"}
+    W -->|Yes| EP[Elastic Premium]
+    W -->|No| FLEX[Flex Consumption]
+    class R,S,W neutral
+    class ACA,D,EP,FLEX azure
+          </pre></div>
+          <p class="diagram-caption">Choose plan-based scaling for a fixed worker count or metric and schedule rules. For scaling driven by incoming events, follow No. Prewarming here means a buffer for HTTP scale-out, not just keeping an instance ready.</p>
+          <ul>
+            <li><strong>Flex Consumption:</strong> Start here for a new, bursty Linux workload. HTTP triggers in one app scale as a group. You can scale to zero when idle or pay for always-ready instances to reduce cold starts. <a href="#zone-redundancy">Zone redundancy changes that minimum.</a></li>
+            <li><strong>Elastic Premium:</strong> Choose event-driven scaling with a pool of warm workers and a prewarmed buffer for HTTP scale-out. Multiple function apps can share the plan. Unlike Flex, it also supports Windows code.</li>
+            <li><strong>Dedicated:</strong> Choose a new plan or <a href="#dedicated">reuse an eligible App Service plan</a> only if the OS, peak capacity, and scaling rules fit. You can't add a function app to a Managed Instance plan.</li>
+            <li><strong>Functions on Container Apps:</strong> Run a Linux Functions image alongside other services when you need custom libraries, sidecars, or traffic splitting across revisions. You keep the Functions triggers and use Container Apps scaling and billing.</li>
+          </ul>
+          <div class="callout"><strong>Release and rollback:</strong> If your pipeline requires a <a href="deployment-releases.html#how-it-works">staging slot swap</a>, choose Elastic Premium or a Dedicated tier that supports staging slots. Flex Consumption offers rolling updates instead of slots. Container Apps uses revisions.</div>
+          <details class="solution">
+            <summary>What if a Windows function must scale to zero?</summary>
+            <p>Elastic Premium keeps paid capacity running. The legacy Consumption plan supports Windows and scale-to-zero but lacks zone redundancy, private endpoints, and virtual network integration. For a new app, check whether you can remove the Windows dependency and use Flex Consumption instead.</p>
+          </details>
+          <p>Running a Functions container directly on AKS is a self-managed, community-supported hosting option, not a managed Azure Functions plan. You maintain the image and configure scaling, for example with Kubernetes Event-driven Autoscaling (KEDA).</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/azure-functions/functions-scale" target="_blank" rel="noopener">Hosting options</a>, <a href="https://learn.microsoft.com/azure/azure-functions/functions-best-practices" target="_blank" rel="noopener">Organize functions</a>, <a href="https://learn.microsoft.com/azure/azure-functions/functions-deployment-slots" target="_blank" rel="noopener">Deployment slots</a>, <a href="https://learn.microsoft.com/azure/azure-functions/functions-premium-plan" target="_blank" rel="noopener">Elastic Premium</a>, <a href="https://learn.microsoft.com/azure/azure-functions/consumption-plan" target="_blank" rel="noopener">Legacy Consumption</a>, <a href="https://learn.microsoft.com/azure/azure-functions/functions-zone-redundancy" target="_blank" rel="noopener">Zone support</a>, <a href="https://learn.microsoft.com/azure/container-apps/functions-overview" target="_blank" rel="noopener">Functions on Container Apps</a>, <a href="https://learn.microsoft.com/azure/azure-functions/container-concepts" target="_blank" rel="noopener">Container hosting support</a></div>
+        </section>
+
+        <section id="dedicated" class="section-card reveal">
+          <h2>What Changes on an App Service Plan?</h2>
+          <p>A function app runs <strong>alongside a web app, not inside it</strong>. The App Service <em>plan</em> supplies the workers. App Service Premium <code>P1v3</code> is Dedicated hosting for Functions, not Functions Elastic Premium <code>EP1</code>.</p>
+          <div class="cheat">
+            <div class="cheat-item tone-blue"><h3>Separate apps</h3><p>Deploy each app independently with its own settings. The function app still runs the Functions runtime, triggers, and bindings. Enable <strong>Always on</strong> so the runtime doesn't go idle between events.</p></div>
+            <div class="cheat-item tone-orange"><h3>Shared capacity</h3><p>Both apps use the plan's CPU and memory. A queue backlog can slow the API. Scale the plan manually or use Azure Monitor autoscale on a supported tier. Free and Shared plans can't host a function app.</p></div>
+          </div>
+          <div class="callout warning"><strong>Important:</strong> Mixing web apps and function apps on one plan disables App Service's HTTP-based <strong>Automatic</strong> scaling. If the API needs it, keep the function app on separate compute. <a href="scaling-out.html#methods">Rules-based autoscale</a> is a different feature.</div>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/azure-functions/dedicated-plan" target="_blank" rel="noopener">Dedicated hosting</a>, <a href="https://learn.microsoft.com/azure/app-service/overview-hosting-plans" target="_blank" rel="noopener">Shared plan capacity</a>, <a href="https://learn.microsoft.com/azure/app-service/manage-automatic-scaling" target="_blank" rel="noopener">Automatic scaling and its restrictions</a></div>
+        </section>
+
+        <section id="zone-redundancy" class="section-card reveal">
+          <h2>Plan for a Zone Outage</h2>
+          <p>Zone redundancy spreads capacity across separate datacenter locations <strong>within one region</strong>. Check support for your region and plan, then size the surviving instances to handle the traffic after a zone fails. The minimum count might not be enough.</p>
+          <div class="table-wrap" role="region" aria-label="Zone redundancy by host" tabindex="0"><table>
+            <thead><tr><th scope="col">Host</th><th scope="col">What to provision in each region</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">App Service or Functions Dedicated</th><td>For multitenant hosting, enable <a href="scaling-reliability.html#zone-redundancy">plan-level redundancy</a> on Premium v2&ndash;v4 with a supported scale unit and at least two instances. Check each app's placement if you limit workers per app.</td></tr>
+              <tr><th scope="row">Functions Flex Consumption</th><td>Budget for at least two billed always-ready instances <strong>per independently scaled function or group</strong>. One HTTP group needs two, not two per route. A zone-redundant app can't scale to zero.</td></tr>
+              <tr><th scope="row">Functions Elastic Premium</th><td>Enable zone redundancy and budget for at least two always-ready instances rather than the usual one-instance minimum.</td></tr>
+              <tr><th scope="row">Container Apps, including Functions</th><td>Enable zone redundancy when you create the virtual network-connected environment. Set a minimum of at least two replicas for the API so replicas can run in different zones.</td></tr>
+              <tr><th scope="row">AKS</th><td>Verify zone coverage for system and user node pools. Spread multiple pod replicas across zones with topology spread constraints. A resilient control plane alone won't protect a single pod.</td></tr>
+            </tbody>
+          </table></div>
+          <p>Check the dependencies too. Zone-redundant Flex and Elastic Premium apps require zone-redundant storage (ZRS) for host storage. Protect the deployment storage, database, queue, and network path against the same failure.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/reliability/reliability-app-service" target="_blank" rel="noopener">App Service reliability</a>, <a href="https://learn.microsoft.com/azure/reliability/reliability-functions?pivots=flex-consumption#resilience-to-availability-zone-failures" target="_blank" rel="noopener">Flex Consumption zones</a>, <a href="https://learn.microsoft.com/azure/reliability/reliability-functions?pivots=premium#resilience-to-availability-zone-failures" target="_blank" rel="noopener">Premium zones</a>, <a href="https://learn.microsoft.com/azure/reliability/reliability-container-apps" target="_blank" rel="noopener">Container Apps reliability</a>, <a href="https://learn.microsoft.com/azure/reliability/reliability-aks" target="_blank" rel="noopener">AKS reliability</a></div>
+        </section>
+
+        <section id="multi-region" class="section-card reveal">
+          <h2>Choose a Multi-Region Strategy</h2>
+          <p>Define your recovery time objective (RTO): how long can the API be down? Define your recovery point objective (RPO): how much recent data can you lose? Check data residency, latency, service availability, and quota in each candidate region.</p>
+          <div class="cheat">
+            <div class="cheat-item tone-blue"><h3>One active region</h3><p>Use zones plus recoverable backups if you can wait to redeploy and restore elsewhere. Test that recovery fits both objectives before ruling out a standby.</p></div>
+            <div class="cheat-item tone-orange"><h3>Active-passive</h3><p>Keep a second deployment ready. For an internet-facing API, use Azure Front Door origin priorities and health probes to redirect HTTP traffic. A smaller standby costs less but takes time to scale up.</p></div>
+            <div class="cheat-item tone-green"><h3>Active-active</h3><p>Serve users from both regions with equal-priority healthy origins. Allow each region to carry the other's load and decide where writes go, even when both APIs are healthy.</p></div>
+          </div>
+          <h3>What needs geo-replication?</h3>
+          <p>Front Door routes requests. It doesn't copy code or data. Deploy the same build to <a href="scaling-reliability.html#multi-region">independent regional hosts</a>: web apps, function apps, Container Apps environments, or AKS clusters.</p>
+          <ul>
+            <li><strong>Data:</strong> Azure SQL Database active geo-replication copies changes asynchronously to a readable secondary. A forced failover can lose recent writes. Reject that design if the loss would exceed your RPO.</li>
+            <li><strong>Configuration:</strong> <a href="geo-replication.html">App Configuration geo-replication</a> copies key-values with eventual consistency. It doesn't replicate your database or application.</li>
+            <li><strong>Events:</strong> Front Door can't move queue messages. Coordinate broker failover with the active consumer, and make retries safe so a replay doesn't generate the same export twice.</li>
+          </ul>
+          <div class="takeaway"><h3>Test the whole request</h3><p>During a failover drill, submit an export, read its status, and retrieve the file. Measure downtime and missing writes, then test the return to the original region. A healthy HTTP endpoint alone doesn't prove recovery.</p></div>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/cloud-adoption-framework/ready/azure-setup-guide/regions" target="_blank" rel="noopener">Select regions</a>, <a href="https://learn.microsoft.com/azure/architecture/web-apps/guides/multi-region-app-service/multi-region-app-service" target="_blank" rel="noopener">Multi-region designs</a>, <a href="https://learn.microsoft.com/azure/azure-sql/database/active-geo-replication-overview" target="_blank" rel="noopener">SQL geo-replication</a>, <a href="https://learn.microsoft.com/azure/azure-app-configuration/concept-geo-replication" target="_blank" rel="noopener">Configuration replicas</a>, <a href="https://learn.microsoft.com/azure/reliability/reliability-functions" target="_blank" rel="noopener">Functions failover</a></div>
+        </section>
+
+        <section id="pricing" class="section-card reveal">
+          <h2>Compare Monthly Costs</h2>
+          <p>Compare the same traffic, latency target, and failure scenarios. Model quiet hours and peak demand separately. If the first request after idle is too slow, include warm capacity in the comparison.</p>
+          <div class="table-wrap" role="region" aria-label="Billing units by hosting model" tabindex="0"><table>
+            <thead><tr><th scope="col">Hosting model</th><th scope="col">What drives your bill</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">App Service or Functions Dedicated</th><td>Pay for each allocated worker, even when idle. Sharing costs no extra plan compute until you need more or larger workers.</td></tr>
+              <tr><th scope="row">Functions Flex Consumption</th><td>Count executions and active instance memory in GB-seconds. Include the always-ready baseline when applicable. Measure concurrency: overlapping requests can use the same instance.</td></tr>
+              <tr><th scope="row">Functions Elastic Premium</th><td>Count allocated core-seconds and memory across warm and additional workers. There's no per-execution charge.</td></tr>
+              <tr><th scope="row">Container Apps</th><td>Consumption bills vCPU-seconds, GiB-seconds, and billable HTTP requests. At zero replicas there's no replica compute charge. Dedicated bills workload profile instances plus a management fee.</td></tr>
+              <tr><th scope="row">AKS</th><td>Include node VMs, storage, networking, cluster management tier, and operating effort. Free cluster management doesn't make the nodes free.</td></tr>
+            </tbody>
+          </table></div>
+          <h3>Example: the cost of keeping an idle API ready</h3>
+          <p>Assume a 730-hour month, <strong>East US</strong> pay-as-you-go retail rates in <strong>USD</strong>, and two instances. Compare the idle baseline for a new <a href="app-service-plans.html#cost">Linux P1v3 plan</a> with one Flex HTTP group using 2 GB per instance.</p>
+          <div class="formula">App Service: 2 workers &times; 730 hours &times; $0.155/hour = $226.30
+Flex always-ready: 2 &times; 2 GB &times; 730 &times; 3,600 seconds &times; $0.000004/GB-s &asymp; $42.05</div>
+          <p>These are not equal-throughput configurations. Add Flex executions and active time, or extra plan workers, under load. For multiple regions, sum each region's estimate and add routing, replication, data transfer, storage, and monitoring. The example excludes those charges, discounts, and taxes.</p>
+          <details class="solution">
+            <summary>Would you still choose Flex if you already paid for both P1v3 workers?</summary>
+            <p>If both workers have spare capacity even during bursts and the scaling rules fit, Dedicated adds <strong>$0 in plan compute</strong>. If sharing would slow the API or disable automatic scaling you rely on, price a separate Functions host instead.</p>
+          </details>
+          <p>Hosting requirements and billing models verified against Microsoft Learn on <time datetime="2026-12-21">2026-12-21</time>. Example rates are from the Azure Retail Prices API on the same date.</p>
+          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/azure-functions/functions-consumption-costs" target="_blank" rel="noopener">Flex cost estimates</a>, <a href="https://learn.microsoft.com/azure/container-apps/billing" target="_blank" rel="noopener">Container Apps billing</a>, <a href="https://learn.microsoft.com/azure/aks/free-standard-pricing-tiers" target="_blank" rel="noopener">AKS tiers</a>, <a href="https://learn.microsoft.com/azure/frontdoor/billing" target="_blank" rel="noopener">Front Door billing</a>, <a href="https://learn.microsoft.com/rest/api/cost-management/retail-prices/azure-retail-prices" target="_blank" rel="noopener">Retail Prices API</a>, <a href="https://azure.microsoft.com/pricing/calculator/" target="_blank" rel="noopener">Azure pricing calculator</a></div>
+        </section>
+
+        <section id="next" class="section-card reveal">
+          <h2>Next Steps</h2>
+          <p>Record your choice for each component: host, plan, minimum capacity per region, failover strategy, and estimated monthly cost. Name the requirement that ruled out the closest alternative. In <a href="../labs/lab01-create-app.html">Lab 01</a>, deploy a Linux API as an App Service web app.</p>
+        </section>
+        <nav class="pager" aria-label="Workshop pagination"><a class="prev" href="architecture-migration.html"><small>Previous</small><strong>&larr; Architecture and Migration</strong></a><a class="next" href="../labs/index.html"><small>Next</small><strong>Labs Overview &rarr;</strong></a></nav>
+      </main>
+      <aside class="toc" aria-label="Table of contents">
+        <h3>On This Page</h3>
+        <a href="#existing-api">Existing API: Migration Strategy</a>
+        <a href="#dependencies">Windows, Linux, and Dependencies</a>
+        <a href="#new-api">New API: Client Requirements</a>
+        <a href="#constraints">Requirements That Rule Out a Host</a>
+        <a href="#decision">Which Service Fits?</a>
+        <a href="#functions">Functions Hosting</a>
+        <a href="#dedicated">Sharing an App Service Plan</a>
+        <a href="#zone-redundancy">Zone Redundancy</a>
+        <a href="#multi-region">Multi-Region and Geo-Replication</a>
+        <a href="#pricing">Monthly Costs</a>
+        <a href="#next">Next Steps</a>
+      </aside>
+    </div>
+  </div>
+  <script type="module" src="../assets/site.js"></script>
+</body>
+</html>

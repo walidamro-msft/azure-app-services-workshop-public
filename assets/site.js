@@ -9,7 +9,7 @@ const WORKSHOP = {
   tagline: "Developer Workshop",
   brandIcon: "images/azure/10035-icon-service-App-Services.svg",
   copyright: "Created by Walid Amro (CSA at Microsoft)",
-  lastUpdated: "2026-12-10",
+  lastUpdated: "2026-12-21",
   showTrainerLink: true,
   footerLinks: [
     { label: "Home", href: "index.html" },
@@ -42,7 +42,9 @@ const TOPICS = [
   { key: "monitoring", label: "Monitoring", href: "topics/monitoring.html", dot: "dot-purple", children: [
     { key: "monitoring-diagnostics", label: "Diagnostics", href: "topics/monitoring-diagnostics.html", dot: "dot-green" }
   ] },
-  { key: "architecture-migration", label: "Architecture and Migration", href: "topics/architecture-migration.html", dot: "dot-blue" }
+  { key: "architecture-migration", label: "Architecture and Migration", href: "topics/architecture-migration.html", dot: "dot-blue", children: [
+    { key: "api-hosting", label: "Choose an API Host", href: "topics/api-hosting.html", dot: "dot-blue" }
+  ] }
 ];
 
 const LABS = [
