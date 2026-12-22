@@ -5,7 +5,7 @@ Express API for the Azure App Service workshop labs. It runs on the `NODE:24-lts
 ## Prerequisites
 
 - [Node.js 24 LTS](https://nodejs.org/) with npm
-- VS Code with the **Azure App Service** extension
+- Choose one deployment path in Lab 01: VS Code with **Azure App Service**, or Azure Developer CLI (`azd` 1.40.2 or later).
 
 Check the runtime:
 
@@ -38,7 +38,7 @@ Measure-Command { Invoke-RestMethod http://localhost:5000/work } | Select-Object
 
 ## Deploy to App Service
 
-Deploy this source folder without `node_modules`. When the app setting `SCM_DO_BUILD_DURING_DEPLOYMENT=true` is set, App Service runs `npm install` during deployment and starts the app with `npm start`. The app listens on the port App Service passes in `PORT`.
+Deploy `server.js`, `package.json`, and the generated `package-lock.json` using your selected Lab 01 deployment tab. Keep `node_modules` and `.azure` local. With `SCM_DO_BUILD_DURING_DEPLOYMENT=true`, App Service runs `npm install` during deployment and starts the app with `npm start` on the port in `PORT`.
 
 Application Insights uses the App Service Node.js agent (Lab 02), so the app has no telemetry package. Do not add one, or telemetry is duplicated.
 

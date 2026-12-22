@@ -5,7 +5,7 @@ ASP.NET Core minimal API for the Azure App Service workshop labs. It targets .NE
 ## Prerequisites
 
 - [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0)
-- VS Code with the **C# Dev Kit** and **Azure App Service** extensions
+- Choose one deployment path in Lab 01: VS Code with **C# Dev Kit** and **Azure App Service**, or Azure Developer CLI (`azd` 1.40.2 or later).
 
 Check the SDK:
 
@@ -41,7 +41,7 @@ Measure-Command { Invoke-RestMethod http://localhost:5000/work } | Select-Object
 dotnet publish --configuration Release --output .\publish
 ```
 
-Deploy the `publish` folder, not this source folder. In VS Code, right-click `publish` and choose **Deploy to Web App**.
+Use only the contents of `publish` for deployment. Follow the selected Lab 01 deployment tab. Keep `.azure` local and never upload the project root.
 
 ## Telemetry
 

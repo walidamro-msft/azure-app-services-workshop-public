@@ -8,4 +8,5 @@
 .env
 .env.*
 **/.vscode/
+**/.azure/
 **/node_modules/

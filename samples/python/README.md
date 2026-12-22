@@ -5,7 +5,7 @@ Flask API for the Azure App Service workshop labs. It runs on the `PYTHON:3.13` 
 ## Prerequisites
 
 - [Python 3.13](https://www.python.org/downloads/)
-- VS Code with the **Python** and **Azure App Service** extensions
+- Choose one deployment path in Lab 01: VS Code with **Python** and **Azure App Service**, or Azure Developer CLI (`azd` 1.40.2 or later).
 
 Check the interpreter:
 
@@ -40,7 +40,7 @@ Measure-Command { Invoke-RestMethod http://localhost:5000/work } | Select-Object
 
 ## Deploy to App Service
 
-Deploy this source folder. App Service installs `requirements.txt` during deployment when the app setting `SCM_DO_BUILD_DURING_DEPLOYMENT=true` is set, and starts the app with:
+Deploy only `app.py` and `requirements.txt` using your selected Lab 01 deployment tab. Keep `.azure` local. App Service installs `requirements.txt` during deployment when the app setting `SCM_DO_BUILD_DURING_DEPLOYMENT=true` is set, and starts the app with:
 
 ```text
 gunicorn --bind=0.0.0.0:8000 --workers=1 --threads=4 --timeout=120 app:app

@@ -12,7 +12,7 @@
 <body data-root=".." data-active="lab04-managed-identity">
   <div class="page">
     <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../index.html">Home</a><span class="sep">/</span><a href="index.html">Labs</a><span class="sep">/</span><span>Lab 04</span></nav>
-    <header class="hero"><h1>Lab 04: Managed Identity, Blob, and Key Vault</h1><p class="subtitle">Authorize the existing API's service principal to read a private blob and a vault secret without embedding credentials.</p><div class="badge-row"><span class="badge">All four tracks</span><span class="badge">Portal + CLI</span><span class="badge">L300</span><span class="badge">~45 min</span></div></header>
+    <header class="hero"><h1>Lab 04: Managed Identity, Blob, and Key Vault</h1><p class="subtitle">Authorize the existing API's service principal to read a private blob and a vault secret without embedding credentials.</p><div class="badge-row"><span class="badge">All four tracks</span><span class="badge">Portal + <span data-method="vscode">VS Code</span><span data-method="azd">AZD</span></span><span class="badge">L300</span><span class="badge">~45 min</span></div></header>
     <div class="layout">
       <main class="content">
         <section id="scenario" class="section-card reveal"><h2>Scenario and Objectives</h2><p>Your existing API needs to read a private blob and a configuration secret. You will authorize its outbound service identity rather than store a storage key or application password.</p><ul><li>Enable the production app's managed-identity service principal.</li><li>Grant container-scoped Storage Blob Data Reader and verify an SDK read.</li><li>Grant vault-scoped Key Vault Secrets User and resolve a reference.</li><li>Distinguish app permissions from your own data-plane permissions.</li></ul><div class="callout"><strong>Related topic:</strong> <a href="../topics/configuration-identity.html">Configuration and Identity</a></div></section>
@@ -38,7 +38,9 @@ flowchart LR
         </section>
         <section id="prerequisites" class="section-card reveal">
           <h2>Prerequisites and Names</h2>
-          <ul><li>Complete <a href="lab03-release-observe.html">Lab 03</a>; production should be back on version <code>1</code>, S1 should have one instance, and staging should be deleted.</li><li>Use the same nonproduction subscription and dedicated group. Obtain resource-creation permission and <code>Microsoft.Authorization/roleAssignments/write</code> at the storage and vault scopes, such as via Role Based Access Control Administrator or an authorized administrator. Contributor alone cannot assign roles.</li><li>Use the same .NET, Python, Java, or Node.js sample. All four already include <code>/blob</code>, <code>/configuration-status</code>, Azure Identity, and the Blob Storage SDK.</li><li>Use the portal and PowerShell 7 with Azure CLI signed in to that subscription.</li></ul>
+          <p data-method="vscode">Continue with your existing Lab 01 app. Use the portal for resource settings and keep the same <strong>VS Code</strong> deployment selection.</p>
+          <p data-method="azd">Use the original Lab 01 project and <code>azd</code> 1.40.2 or newer. Check <code>azd env list</code> for your suffix. If necessary, run <code>azd auth login</code> and <code>azd env select &lt;suffix&gt;</code>. Do not repeat the hosting task.</p>
+          <ul><li>Complete <a href="lab03-release-observe.html">Lab 03</a>; production should be back on version <code>1</code>, S1 should have one instance, and staging should be deleted.</li><li>Use the same nonproduction subscription and dedicated group. Obtain resource-creation permission and <code>Microsoft.Authorization/roleAssignments/write</code> at the storage and vault scopes, such as via Role Based Access Control Administrator or an authorized administrator. Contributor alone cannot assign roles.</li><li>Use the same .NET, Python, Java, or Node.js sample. All four already include <code>/blob</code>, <code>/configuration-status</code>, Azure Identity, and the Blob Storage SDK.</li><li>Use the portal and PowerShell 7 with your Lab 01 subscription.</li></ul>
           <div class="table-wrap"><table><thead><tr><th>Item</th><th>Name or value</th></tr></thead><tbody>
             <tr><td>Resource group</td><td><code>rg-asw-&lt;suffix&gt;</code></td></tr><tr><td>Production app</td><td><code>app-asw-&lt;suffix&gt;</code></td></tr><tr><td>Storage account</td><td><code>stasw&lt;suffix&gt;</code> (globally unique)</td></tr><tr><td>Container / blob</td><td><code>workshop</code> / <code>message.txt</code></td></tr><tr><td>Key vault</td><td><code>kv-asw-&lt;suffix&gt;</code></td></tr><tr><td>Secret name</td><td><code>workshop-demo-secret</code></td></tr><tr><td>App settings</td><td><code>BLOB_SERVICE_URL</code>, <code>WORKSHOP_SECRET</code></td></tr>
           </tbody></table></div>
@@ -47,27 +49,34 @@ flowchart LR
         </section>
         <section id="build" class="section-card reveal">
           <h2>Build</h2>
+        <h3>Deployment Sequence</h3>
+        <div class="diagram-wrap diagram-scroll" role="region" aria-label="Deployment sequence" tabindex="0"><pre class="mermaid">
+flowchart LR
+    accTitle: Lab 04 deployment sequence
+    accDescr: Enable identity then Grant Blob read then Create vault then Assign vault roles then Add demo secret then Configure vault reference.
+    S1["1. Enable<br/>identity"] --> S2["2. Grant<br/>Blob read"] --> S3["3. Create<br/>vault"] --> S4["4. Assign<br/>vault roles"] --> S5["5. Add<br/>demo secret"] --> S6["6. Configure<br/>vault reference"]
+    class S1,S2,S3,S4,S5 azure
+    class S6 success
+        </pre></div>
+        <p class="diagram-caption">The same production identity reads both data sources. Assign permissions at the container and vault, not the subscription.</p>
           <h3>Step 1: Enable the Production Identity</h3>
           <ol><li>Open the production web app in the Azure portal, not the staging slot.</li><li>Select <strong>Settings</strong> &gt; <strong>Identity</strong>.</li><li>On <strong>System assigned</strong>, set <strong>Status</strong> to <strong>On</strong>.</li><li>Select <strong>Save</strong> and confirm.</li></ol>
           <p>Wait until the identity is created before assigning its role.</p>
           <p>The managed identity has a service principal in Microsoft Entra ID. Azure manages its credentials; you do not create or paste a client secret. This outbound identity is different from the incoming-user app registration added in Lab 06 and the deployment identity in Lab 07.</p>
           <h3>Step 2: Create Private Blob Data and Grant Read Access</h3>
-          <ol><li>Create a <strong>Storage account</strong> in your existing lab group named <code>stasw&lt;suffix&gt;</code>, using Standard performance, StorageV2, and locally redundant storage (LRS).</li><li>Disable anonymous blob access and storage account key access. Keep the public endpoint reachable for this isolated lab only if your policy allows it; private networking requires approved integration and DNS.</li><li>Open the account's <strong>Access control (IAM)</strong> and assign your own signed-in user <strong>Storage Blob Data Contributor</strong> at this lab account scope so you can create test data. Skip if already granted.</li><li>After propagation, open <strong>Data storage</strong> &gt; <strong>Containers</strong> and select <strong>Add container</strong>. Name it <code>workshop</code> and keep <strong>Private (no anonymous access)</strong>.</li><li>Create a local <code>message.txt</code> containing only <code>Hello from a private workshop blob.</code> and upload it into the container. Select Microsoft Entra user authentication in the portal if prompted; do not switch to access keys.</li><li>Run the following commands to grant the API read-only access to this container, not the whole subscription.</li></ol>
-          <pre class="code" data-lang="powershell">$suffix = '&lt;suffix&gt;'
-$resourceGroup = "rg-asw-$suffix"
-$appName = "app-asw-$suffix"
-$storageName = "stasw$suffix"
-$principalId = az webapp identity show --resource-group $resourceGroup --name $appName --query principalId --output tsv
-if ($LASTEXITCODE -ne 0 -or -not $principalId) { throw 'Enable the production managed identity first.' }
-$storageId = az storage account show --resource-group $resourceGroup --name $storageName --query id --output tsv
-if ($LASTEXITCODE -ne 0 -or -not $storageId) { throw 'Storage lookup failed.' }
-$containerScope = "$storageId/blobServices/default/containers/workshop"
-az role assignment create --assignee-object-id $principalId --assignee-principal-type ServicePrincipal --role 'Storage Blob Data Reader' --scope $containerScope --output none
-if ($LASTEXITCODE -ne 0) { throw 'Blob reader assignment failed.' }
-$blobUrl = az storage account show --resource-group $resourceGroup --name $storageName --query primaryEndpoints.blob --output tsv
-if ($LASTEXITCODE -ne 0 -or -not $blobUrl) { throw 'Blob endpoint lookup failed.' }
-az webapp config appsettings set --resource-group $resourceGroup --name $appName --slot-settings "BLOB_SERVICE_URL=$blobUrl" --output none
-if ($LASTEXITCODE -ne 0) { throw 'Blob endpoint configuration failed.' }</pre>
+          <ol><li>Create a <strong>Storage account</strong> in your existing lab group named <code>stasw&lt;suffix&gt;</code>, using Standard performance, StorageV2, and locally redundant storage (LRS).</li><li>Disable anonymous blob access and storage account key access. Keep the public endpoint reachable for this isolated lab only if your policy allows it; private networking requires approved integration and DNS.</li><li>Open the account's <strong>Access control (IAM)</strong> and assign your own signed-in user <strong>Storage Blob Data Contributor</strong> at this lab account scope so you can create test data. Skip if already granted.</li><li>After propagation, open <strong>Data storage</strong> &gt; <strong>Containers</strong> and select <strong>Add container</strong>. Name it <code>workshop</code> and keep <strong>Private (no anonymous access)</strong>.</li><li>Create a local <code>message.txt</code> containing only <code>Hello from a private workshop blob.</code> and upload it into the container. Select Microsoft Entra user authentication in the portal if prompted; do not switch to access keys.</li></ol>
+          <ol data-method="vscode">
+            <li>Open the <code>workshop</code> container's <strong>Access control (IAM)</strong> &gt; <strong>Add role assignment</strong>. Choose <strong>Storage Blob Data Reader</strong>.</li>
+            <li>Select <strong>Managed identity</strong> and the production web app. Confirm the scope is this container, then select <strong>Review + assign</strong>.</li>
+            <li>Copy the storage account's Blob service endpoint from <strong>Endpoints</strong>, without a container path or query string.</li>
+            <li>Open your production app's <strong>Settings</strong> &gt; <strong>Environment variables</strong>. Add <code>BLOB_SERVICE_URL</code> with that endpoint, mark it as a <strong>Deployment slot setting</strong>, and apply.</li>
+          </ol>
+          <div data-method="azd"><p>From the original project, run the Blob task. It grants the production identity <strong>Storage Blob Data Reader</strong> on just the <code>workshop</code> container and adds <code>BLOB_SERVICE_URL</code> to the settings without replacing telemetry. Lab 01 already marked this name as slot-specific.</p>
+            <pre class="code" data-lang="powershell">azd env set WORKSHOP_TASK blob
+if ($LASTEXITCODE -ne 0) { throw 'Could not select the blob task.' }
+azd provision
+if ($LASTEXITCODE -ne 0) { throw 'The blob task failed. Resolve the deployment error before continuing.' }</pre>
+          </div>
           <p>Allow role propagation, then call <code>https://&lt;actual-production-hostname&gt;/blob</code>. Expect HTTP 200 and your demonstration message. Each track uses <code>DefaultAzureCredential</code> to obtain an Entra token as the app identity in Azure. The SDK downloads <code>workshop/message.txt</code>; no SAS or storage key is used. Your local user permissions do not prove the deployed app has permission.</p>
           <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/scenario-secure-app-access-storage" target="_blank" rel="noopener">App Service managed identity and Blob Storage</a> and <a href="https://learn.microsoft.com/azure/storage/blobs/assign-azure-role-data-access" target="_blank" rel="noopener">container-scoped data roles</a>.</div>
           <h3>Step 3: Create the Vault</h3>
@@ -121,23 +130,19 @@ Invoke-RestMethod "$prodUrl/blob"</pre>
             <tr><td>Blob returns 403 or HTTP 500</td><td>Check the production identity's container-scoped data role, role propagation, blob endpoint, and network access. Read the correlated exception in Application Insights. Storage Contributor is a control-plane role and does not replace a Blob data role.</td></tr>
             <tr><td>Blob returns 404 or 503</td><td>For 404, verify the exact container and blob names. For 503, configure <code>BLOB_SERVICE_URL</code> and allow the app restart.</td></tr>
           </tbody></table></div>
-          <p>After correcting permissions and allowing propagation, force a reference refresh without printing the secret. Replace the suffix and run:</p>
-          <span class="code-label">PowerShell 7 / Azure CLI</span>
-          <pre class="code" data-lang="powershell">$suffix = '&lt;your-unique-suffix&gt;'
-$resourceGroup = "rg-asw-$suffix"
-$appName = "app-asw-$suffix"
-$appId = az webapp show --resource-group $resourceGroup --name $appName --query id --output tsv
-if ($LASTEXITCODE -ne 0 -or -not $appId) { throw 'Could not find the app.' }
-az rest --method post --uri "https://management.azure.com${appId}/config/configreferences/appsettings/refresh?api-version=2022-03-01" --output none
-if ($LASTEXITCODE -ne 0) { throw 'Reference refresh failed.' }</pre>
+          <p>After permission changes propagate, correct and apply the app setting in Step 6. A configuration change restarts the app and refreshes references. If nothing needs editing, allow up to 24 hours for the cached reference to refresh. Recheck the status without displaying the value.</p>
           <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/app-service-key-vault-references" target="_blank" rel="noopener">Reference refresh and troubleshooting</a></div>
         </section>
         <section id="cleanup" class="section-card reveal">
           <h2>Cleanup and References</h2>
-          <p>Keep this app, storage account, vault, and telemetry for Lab 05. If you stop permanently, delete only your dedicated group. Replace the placeholder and confirm the name before running:</p>
-          <span class="code-label">PowerShell 7 / Azure CLI</span><pre class="code" data-lang="powershell">az group delete --name 'rg-asw-&lt;suffix&gt;' --yes --no-wait</pre>
+          <p>Keep this app, storage account, vault, and telemetry for Lab 05. If you stop permanently, delete only your dedicated group. Confirm the group name before deletion:</p>
+          <p data-method="vscode">In the Azure portal, open <strong>Resource groups</strong> &gt; <code>rg-asw-&lt;suffix&gt;</code>. Check the subscription and contents, select <strong>Delete resource group</strong>, and confirm the exact group name.</p>
+        <div data-method="azd"><p>From the original Lab 01 project, check the selected environment and resource group. Only if they match your disposable lab, run <code>azd down</code> and review the deletion prompt. Cancel if any unrelated resources appear. Do not purge soft-deleted resources.</p>
+          <pre class="code" data-lang="powershell">azd env list
+azd env get-value AZURE_RESOURCE_GROUP</pre>
+          <pre class="code" data-lang="powershell">azd down</pre></div>
           <p>Deletion is asynchronous; confirm in the portal that the group and paid plan are gone. Remove the local sample project when you no longer need it. A deleted vault is soft-deleted and its name remains reserved during the retention period; do not purge it unless authorized and needed.</p>
-          <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/azure-resource-manager/management/manage-resource-groups-portal" target="_blank" rel="noopener">Delete a resource group</a>, <a href="https://learn.microsoft.com/azure/key-vault/general/soft-delete-overview" target="_blank" rel="noopener">Key Vault soft-delete</a></div>
+          <div class="callout learn" data-method="azd"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/developer/azure-developer-cli/reference" target="_blank" rel="noopener">Azure Developer CLI commands</a>.</div><div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/azure-resource-manager/management/manage-resource-groups-portal" target="_blank" rel="noopener">Delete a resource group</a>, <a href="https://learn.microsoft.com/azure/key-vault/general/soft-delete-overview" target="_blank" rel="noopener">Key Vault soft-delete</a></div>
         </section>
         <nav class="pager" aria-label="Lab pagination"><a class="prev" href="lab03-release-observe.html"><small>Previous</small><strong>&larr; Lab 03: Scale and Release</strong></a><a class="next" href="lab05-load-testing.html"><small>Next</small><strong>Lab 05: Load Test Autoscale &rarr;</strong></a></nav>
       </main>

@@ -560,6 +560,7 @@ html[data-theme="dark"] .theme-icon-sun { display: block; }
 .diagram-wrap.diagram-scroll pre.mermaid { display: flex; justify-content: safe center; }
 .diagram-wrap.diagram-scroll pre.mermaid svg { min-width: 950px; }
 .diagram-wrap.diagram-scroll-compact pre.mermaid svg { min-width: 480px; }
+#build .diagram-wrap.diagram-scroll pre.mermaid svg { min-width: 800px; }
 .diagram-caption { margin: 8px 4px 0; font-size: 0.86rem; color: var(--text-secondary); text-align: center; }
 /* Let Mermaid's own label colors win over generic section text colors. */
 .section-card .mermaid p, .mermaid p { color: inherit; margin: 0; }
@@ -906,6 +907,9 @@ html[data-track="python"] [data-track]:not([data-track~="python"]),
 html[data-track="java"] [data-track]:not([data-track~="java"]),
 html[data-track="node"] [data-track]:not([data-track~="node"]) { display: none !important; }
 
+html:not([data-method="azd"]) [data-method="azd"],
+html[data-method="azd"] [data-method="vscode"] { display: none !important; }
+
 .track-tabs {
   position: sticky;
   top: calc(var(--nav-height) + 8px);
@@ -921,6 +925,7 @@ html[data-track="node"] [data-track]:not([data-track~="node"]) { display: none !
   background: var(--surface-1);
   box-shadow: var(--shadow);
 }
+.track-tabs [role="group"] { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .track-tabs-label { margin-right: 6px; font-size: 0.85rem; font-weight: 600; color: var(--text-secondary); }
 .track-tabs button {
   padding: 6px 14px;
@@ -937,6 +942,10 @@ html[data-track="node"] [data-track]:not([data-track~="node"]) { display: none !
 .track-tabs button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .track-tabs button.is-active,
 .track-tabs button[aria-pressed="true"] { background: var(--brand-soft); border-color: var(--brand); color: var(--brand); font-weight: 700; }
+@media (max-width: 600px) {
+  .track-tabs { position: static; }
+  .track-tabs button { padding: 6px 9px; }
+}
 
 .track-panel {
   margin-top: 14px;

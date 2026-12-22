@@ -9,7 +9,7 @@ const WORKSHOP = {
   tagline: "Developer Workshop",
   brandIcon: "images/azure/10035-icon-service-App-Services.svg",
   copyright: "Created by Walid Amro (CSA at Microsoft)",
-  lastUpdated: "2026-12-21",
+  lastUpdated: "2026-12-22",
   showTrainerLink: true,
   footerLinks: [
     { label: "Home", href: "index.html" },
@@ -71,7 +71,10 @@ const TRACKS = [
   { id: "java", label: "Java" },
   { id: "node", label: "Node.js" }
 ];
-const TRACK_STORAGE_KEY = "workshop-track";
+const DEPLOYMENT_METHODS = [
+  { id: "vscode", label: "VS Code" },
+  { id: "azd", label: "AZD" }
+];
 
 const MOON_SUN = `
   <span class="theme-icon theme-icon-moon" aria-hidden="true">
@@ -226,46 +229,52 @@ function wireToggle() {
 
 /* ------------------------------ Page enhancers ------------------------------ */
 
-function getSelectedTrack() {
-  let saved = null;
-  try { saved = localStorage.getItem(TRACK_STORAGE_KEY); } catch { /* storage unavailable */ }
-  return TRACKS.some((track) => track.id === saved) ? saved : TRACKS[0].id;
-}
-
-function applyTrack(trackId, persist) {
-  document.documentElement.setAttribute("data-track", trackId);
-  document.querySelectorAll(".track-tabs button[data-track-id]").forEach((button) => {
-    const selected = button.getAttribute("data-track-id") === trackId;
-    button.setAttribute("aria-pressed", String(selected));
-    button.classList.toggle("is-active", selected);
-  });
-  if (persist) {
-    try { localStorage.setItem(TRACK_STORAGE_KEY, trackId); } catch { /* storage unavailable */ }
-  }
-}
-
-// Adds a language switcher to pages that contain track-specific content.
+// Language and deployment choices are independent and follow the student across labs.
 function initTrackTabs() {
   const main = document.querySelector("main.content");
-  if (!main || !main.querySelector("[data-track]")) return;
-
+  if (!main) return;
   const bar = document.createElement("div");
   bar.className = "track-tabs";
-  bar.setAttribute("role", "group");
-  bar.setAttribute("aria-label", "Language track");
-  bar.innerHTML = `<span class="track-tabs-label">Your track</span>${TRACKS.map((track) =>
-    `<button type="button" data-track-id="${escapeHtml(track.id)}" aria-pressed="false">${escapeHtml(track.label)}</button>`).join("")}`;
-  bar.addEventListener("click", (event) => {
-    const button = event.target.closest("button[data-track-id]");
-    if (!button) return;
-    applyTrack(button.getAttribute("data-track-id"), true);
-  });
-  main.insertBefore(bar, main.firstChild);
-  applyTrack(getSelectedTrack(), false);
 
-  window.addEventListener("storage", (event) => {
-    if (event.key === TRACK_STORAGE_KEY) applyTrack(getSelectedTrack(), false);
-  });
+  function addChoice(key, label, options) {
+    if (!main.querySelector(`[data-${key}]`)) return;
+    const storageKey = `workshop-${key}`;
+    const group = document.createElement("div");
+    group.setAttribute("role", "group");
+    group.setAttribute("aria-label", key === "track" ? "Language track" : label);
+    group.innerHTML = `<span class="track-tabs-label">${escapeHtml(label)}</span>`;
+    const select = (id) => {
+      const choice = options.find((option) => option.id === id) || options[0];
+      document.documentElement.setAttribute(`data-${key}`, choice.id);
+      group.querySelectorAll("button").forEach((button) => {
+        const selected = button.value === choice.id;
+        button.setAttribute("aria-pressed", String(selected));
+        button.classList.toggle("is-active", selected);
+      });
+    };
+    for (const { id, label: text } of options) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.value = id;
+      button.setAttribute(`data-${key}-id`, id);
+      button.textContent = text;
+      button.addEventListener("click", () => {
+        select(id);
+        try { localStorage.setItem(storageKey, id); } catch { /* storage unavailable */ }
+      });
+      group.appendChild(button);
+    }
+    bar.appendChild(group);
+    let saved = null;
+    try { saved = localStorage.getItem(storageKey); } catch { /* storage unavailable */ }
+    select(saved);
+    window.addEventListener("storage", (event) => {
+      if (event.key === storageKey) select(event.newValue);
+    });
+  }
+  addChoice("track", "Your track", TRACKS);
+  addChoice("method", "Deployment", DEPLOYMENT_METHODS);
+  if (bar.childElementCount) main.prepend(bar);
 }
 
 function enhanceTocWithPageTitle() {

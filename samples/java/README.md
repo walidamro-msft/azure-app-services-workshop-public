@@ -6,7 +6,7 @@ Spring Boot API for the Azure App Service workshop labs. It targets Java 21 and 
 
 - JDK 21, for example the [Microsoft Build of OpenJDK](https://learn.microsoft.com/java/openjdk/download)
 - [Apache Maven](https://maven.apache.org/download.cgi) 3.9 or later
-- VS Code with the **Extension Pack for Java** and **Azure App Service** extensions
+- Choose one deployment path in Lab 01: VS Code with **Extension Pack for Java** and **Azure App Service**, or Azure Developer CLI (`azd` 1.40.2 or later).
 
 Check the tools:
 
@@ -38,7 +38,7 @@ Measure-Command { Invoke-RestMethod http://localhost:5000/work } | Select-Object
 
 ## Deploy to App Service
 
-Deploy `target\app.jar` as a Java SE executable JAR. In VS Code, right-click `target\app.jar` and choose **Deploy to Web App**. Rebuild with `mvn clean package` after every code change.
+Deploy `target\app.jar` as a Java SE executable JAR using your selected Lab 01 deployment tab. Rebuild with `mvn clean package` after every code change. Keep `.azure` local.
 
 ## Routes
 
