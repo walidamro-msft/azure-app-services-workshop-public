@@ -139,7 +139,7 @@ Copy-Item .\server.js, .\package.json, .\package-lock.json -Destination .\publis
         </div>
         <div data-method="azd">
           <h3>Step 1: Create the Resource Group</h3>
-          <p>Use the extracted folder containing <code>azure.yaml</code> and <code>infra</code>. Sign in, then use the sample suffix <code>aswlab01</code> or change <code>$suffix</code> to a unique value of 6&ndash;10 lowercase letters or digits. Use only the suffix, not <code>asw-</code>: the template adds the prefixes. When you rerun this block, keep the same suffix to reuse the existing environment and its settings. Select your approved subscription and region when prompted. The zip is already an initialized project.</p>
+          <p>Use the extracted folder containing <code>azure.yaml</code> and <code>infra</code>. Sign in, then use the sample suffix <code>aswlab01</code> or change <code>$suffix</code> to a unique value of 6&ndash;10 lowercase letters or digits. Use only the suffix, not <code>asw-</code>: the template adds the prefixes. Keep the same suffix on a rerun only if the deployment target is unchanged. To switch targets, use <a href="#azd-switch-target">Change Subscription or Tenant</a> instead. Select your approved subscription and region when prompted. The zip is already an initialized project.</p>
           <pre class="code" data-lang="powershell">azd version
 azd auth login
 if ($LASTEXITCODE -ne 0) { throw 'Sign-in failed.' }
@@ -155,7 +155,22 @@ if ($suffix -cin $environments.Name) {
     azd env new $suffix
     if ($LASTEXITCODE -ne 0) { throw 'Could not create the environment.' }
 }</pre>
-          <p>Run the hosting task for your initial Lab 01 deployment. If provisioning failed, fix the error and retry with the same environment. One successful <code>azd provision</code> creates <code>rg-asw-&lt;suffix&gt;</code> and performs Steps 2&ndash;4 in order. Do not rerun the hosting task after later labs change your resources.</p>
+          <details class="solution" id="azd-switch-target" open>
+            <summary>Change Subscription or Tenant</summary>
+            <p>If <code>azd provision</code> shows the old subscription ID or reports that your account cannot access it, check the subscription ID in the error. Signing in to a different tenant or switching directories in the portal does not change the subscription saved in your AZD environment.</p>
+            <p>To deploy to a new subscription, copy its <strong>Subscription ID</strong> and Microsoft Entra <strong>Tenant ID</strong> from the Azure portal. In Terminal 1, use a fresh, unique suffix of 6&ndash;10 lowercase letters or digits. Replace the ID placeholders and use <code>westus3</code> only if it is your approved region. Keep the old environment and its settings; do not run <code>azd down</code> to switch targets.</p>
+            <span class="code-label">Terminal 1: Sign in and create a separate environment</span>
+            <pre class="code" data-lang="powershell">$suffix = 'aswlab02'
+if ($suffix -cnotmatch '^[a-z0-9]{6,10}$') { throw 'Choose 6-10 lowercase letters or digits.' }
+azd auth login --tenant-id '&lt;new-tenant-id&gt;'
+if ($LASTEXITCODE -ne 0) { throw 'Sign-in to the target tenant failed.' }
+azd env new $suffix --subscription '&lt;new-subscription-id&gt;' --location westus3
+if ($LASTEXITCODE -ne 0) { throw 'Could not create the environment. If the suffix already exists, choose a fresh one.' }
+azd env get-value AZURE_SUBSCRIPTION_ID --environment $suffix
+if ($LASTEXITCODE -ne 0) { throw 'Could not verify the subscription for the new environment.' }</pre>
+            <p>Confirm the printed subscription ID matches the new subscription in the portal. Then continue with the hosting block below in the same terminal; it selects your new <code>$suffix</code>. If the error already shows the intended subscription, verify that your account has access to it in that tenant instead of creating another environment.</p>
+          </details>
+          <p>Run the hosting task for your initial Lab 01 deployment. If provisioning failed and the target is unchanged, fix the error and retry with the same environment. One successful <code>azd provision</code> creates <code>rg-asw-&lt;suffix&gt;</code> and performs Steps 2&ndash;4 in order. Do not rerun the hosting task after later labs change your resources.</p>
           <pre class="code" data-lang="powershell">if ($suffix -cnotmatch '^[a-z0-9]{6,10}$') { throw 'Set $suffix to your 6-10 character suffix and run the previous block first.' }
 azd env select $suffix
 if ($LASTEXITCODE -ne 0) { throw 'Environment not found. Run the previous block first.' }
@@ -180,7 +195,7 @@ if ($LASTEXITCODE -ne 0) { throw 'The hosting task failed. Resolve the deploymen
           <pre class="code" data-lang="powershell">azd deploy api --from-package .\api.zip
 if ($LASTEXITCODE -ne 0) { throw 'Production deployment failed.' }</pre>
           <div class="callout warning"><strong>Important:</strong> Keep this project and its local <code>.azure</code> folder for later labs. Never commit or deploy that folder. Do not repeat the hosting task after upgrading the plan or adding settings.</div>
-          <div class="callout learn" data-method="azd"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/developer/azure-developer-cli/reference" target="_blank" rel="noopener">Azure Developer CLI commands</a> and <a href="https://learn.microsoft.com/azure/developer/azure-developer-cli/manage-environment-variables" target="_blank" rel="noopener">Environment variables</a>.</div>
+          <div class="callout learn" data-method="azd"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/developer/azure-developer-cli/reference" target="_blank" rel="noopener">Azure Developer CLI commands</a>, <a href="https://learn.microsoft.com/azure/developer/azure-developer-cli/work-with-environments" target="_blank" rel="noopener">Work with environments</a>, and <a href="https://learn.microsoft.com/azure/developer/azure-developer-cli/manage-environment-variables" target="_blank" rel="noopener">Environment variables</a>.</div>
         </div>
         <p>Leave Application Insights off until Lab 02 and CI/CD off until Lab 07.</p>
         <div class="callout learn"><strong>Learn more:</strong> <a href="https://learn.microsoft.com/azure/app-service/overview-hosting-plans" target="_blank" rel="noopener">Free tier scaling limits</a>, <a href="https://learn.microsoft.com/azure/app-service/configure-language-python" target="_blank" rel="noopener">Python startup</a>, <a href="https://learn.microsoft.com/azure/app-service/configure-language-nodejs?pivots=platform-linux" target="_blank" rel="noopener">Node.js startup</a>, <a href="https://learn.microsoft.com/azure/app-service/configure-language-java-deploy-run?pivots=java-javase" target="_blank" rel="noopener">Java SE deployment</a>.</div>
