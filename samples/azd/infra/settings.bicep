@@ -30,13 +30,21 @@ resource readBlob 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (blo
   }
 }
 
-// App settings use a replace operation. Merge in Azure; never export their values.
-resource settings 'Microsoft.Web/sites/config@2022-09-01' = {
+resource currentSettings 'Microsoft.Web/sites/config@2022-09-01' existing = {
   parent: app
   name: 'appsettings'
-  properties: union(list('${app.id}/config/appsettings', '2022-09-01').properties, blob ? {
-    BLOB_SERVICE_URL: storage.properties.primaryEndpoints.blob
-  } : {
-    APPLICATIONINSIGHTS_CONNECTION_STRING: insights.properties.ConnectionString
-  })
+}
+
+// App settings use a replace operation. Merge in Azure; never export their values.
+module settings 'appsettings.bicep' = {
+  name: '${deployment().name}-appsettings'
+  params: {
+    suffix: suffix
+    current: currentSettings.list().properties
+    additions: blob ? {
+      BLOB_SERVICE_URL: storage.properties.primaryEndpoints.blob
+    } : {
+      APPLICATIONINSIGHTS_CONNECTION_STRING: insights.properties.ConnectionString
+    }
+  }
 }
