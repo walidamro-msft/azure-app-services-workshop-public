@@ -26,12 +26,20 @@ module hosting 'hosting.bicep' = if (task == 'hosting') {
   }
 }
 
-module settings 'settings.bicep' = if (task == 'telemetry' || task == 'blob') {
-  name: '${task}-${environmentName}'
+module telemetry 'telemetry.bicep' = if (task == 'telemetry') {
+  name: 'telemetry-${environmentName}'
   scope: group
   params: {
     suffix: environmentName
-    blob: task == 'blob'
+    track: track
+  }
+}
+
+module settings 'settings.bicep' = if (task == 'blob') {
+  name: 'blob-${environmentName}'
+  scope: group
+  params: {
+    suffix: environmentName
   }
 }
 

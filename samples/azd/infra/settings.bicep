@@ -1,11 +1,7 @@
 param suffix string
-param blob bool
 
 resource app 'Microsoft.Web/sites@2023-12-01' existing = {
   name: 'app-asw-${suffix}'
-}
-resource insights 'Microsoft.Insights/components@2020-02-02' existing = {
-  name: 'appi-asw-${suffix}'
 }
 resource storage 'Microsoft.Storage/storageAccounts@2023-05-01' existing = {
   name: 'stasw${suffix}'
@@ -20,7 +16,7 @@ resource container 'Microsoft.Storage/storageAccounts/blobServices/containers@20
 }
 
 var reader = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '2a2b9908-6ea1-4ae2-8e65-a410df84e7d1')
-resource readBlob 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (blob) {
+resource readBlob 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   name: guid(container.id, app.id, reader)
   scope: container
   properties: {
@@ -41,10 +37,8 @@ module settings 'appsettings.bicep' = {
   params: {
     suffix: suffix
     current: currentSettings.list().properties
-    additions: blob ? {
+    additions: {
       BLOB_SERVICE_URL: storage.properties.primaryEndpoints.blob
-    } : {
-      APPLICATIONINSIGHTS_CONNECTION_STRING: insights.properties.ConnectionString
     }
   }
 }
