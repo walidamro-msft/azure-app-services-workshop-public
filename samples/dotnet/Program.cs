@@ -9,7 +9,12 @@ builder.Services.AddSingleton(_ => new DefaultAzureCredential());
 // Telemetry stays off until Lab 02 sets APPLICATIONINSIGHTS_CONNECTION_STRING.
 if (!string.IsNullOrWhiteSpace(builder.Configuration["APPLICATIONINSIGHTS_CONNECTION_STRING"]))
 {
-    builder.UseMicrosoftOpenTelemetry(options => options.Exporters = ExportTarget.AzureMonitor);
+    builder.UseMicrosoftOpenTelemetry(options =>
+    {
+        options.Exporters = ExportTarget.AzureMonitor;
+        // The default trace-based log sampler drops request-scoped logs, including the /fail exception.
+        options.AzureMonitor.EnableTraceBasedLogsSampler = false;
+    });
 }
 var app = builder.Build();
 
