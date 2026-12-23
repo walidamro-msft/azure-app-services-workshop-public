@@ -139,15 +139,23 @@ Copy-Item .\server.js, .\package.json, .\package-lock.json -Destination .\publis
         </div>
         <div data-method="azd">
           <h3>Step 1: Create the Resource Group</h3>
-          <p>Use the extracted folder containing <code>azure.yaml</code> and <code>infra</code>. Sign in, then create an environment using the sample 6&ndash;10 character suffix <code>aswlab01</code> below. You can change <code>$suffix</code> to another unique value using lowercase letters or digits. Use only the suffix, not <code>asw-</code>: the template adds the prefixes. Select your approved subscription and region when prompted. The zip is already an initialized project.</p>
+          <p>Use the extracted folder containing <code>azure.yaml</code> and <code>infra</code>. Sign in, then use the sample suffix <code>aswlab01</code> or change <code>$suffix</code> to a unique value of 6&ndash;10 lowercase letters or digits. Use only the suffix, not <code>asw-</code>: the template adds the prefixes. When you rerun this block, keep the same suffix to reuse the existing environment and its settings. Select your approved subscription and region when prompted. The zip is already an initialized project.</p>
           <pre class="code" data-lang="powershell">azd version
 azd auth login
 if ($LASTEXITCODE -ne 0) { throw 'Sign-in failed.' }
 $suffix = 'aswlab01'
 if ($suffix -cnotmatch '^[a-z0-9]{6,10}$') { throw 'Choose 6-10 lowercase letters or digits.' }
-azd env new $suffix
-if ($LASTEXITCODE -ne 0) { throw 'Could not select a new environment.' }</pre>
-          <p>Run the hosting task once. One <code>azd provision</code> creates <code>rg-asw-&lt;suffix&gt;</code> and performs Steps 2&ndash;4 in order. Wait for success before checking the results.</p>
+$environmentList = azd env list --output json
+if ($LASTEXITCODE -ne 0) { throw 'Could not list AZD environments.' }
+$environments = $environmentList | ConvertFrom-Json -ErrorAction Stop
+if ($suffix -cin $environments.Name) {
+    azd env select $suffix
+    if ($LASTEXITCODE -ne 0) { throw 'Could not select the existing environment.' }
+} else {
+    azd env new $suffix
+    if ($LASTEXITCODE -ne 0) { throw 'Could not create the environment.' }
+}</pre>
+          <p>Run the hosting task for your initial Lab 01 deployment. If provisioning failed, fix the error and retry with the same environment. One successful <code>azd provision</code> creates <code>rg-asw-&lt;suffix&gt;</code> and performs Steps 2&ndash;4 in order. Do not rerun the hosting task after later labs change your resources.</p>
           <pre class="code" data-lang="powershell">if ($suffix -cnotmatch '^[a-z0-9]{6,10}$') { throw 'Set $suffix to your 6-10 character suffix and run the previous block first.' }
 azd env select $suffix
 if ($LASTEXITCODE -ne 0) { throw 'Environment not found. Run the previous block first.' }

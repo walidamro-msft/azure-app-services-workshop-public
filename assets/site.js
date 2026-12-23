@@ -9,7 +9,7 @@ const WORKSHOP = {
   tagline: "Developer Workshop",
   brandIcon: "images/azure/10035-icon-service-App-Services.svg",
   copyright: "Created by Walid Amro (CSA at Microsoft)",
-  lastUpdated: "2026-12-22",
+  lastUpdated: "2026-12-23",
   showTrainerLink: true,
   footerLinks: [
     { label: "Home", href: "index.html" },
